@@ -62,6 +62,7 @@ local FILES = {
     { "vim/ftplugin/markdown.lua", "/usr/lib/vim/ftplugin/markdown.lua" },
     { "vimrc.template",     "/etc/openvim/vimrc.template"    },
     { "uninstall.lua",      "/usr/bin/openvim-uninstall"     },
+    { "vimctl.lua",         "/usr/bin/vimctl"                },
 }
 
 local VIMRC_SRC = "vimrc.template"

@@ -30,11 +30,36 @@ local function main(args)
     pcall(cfg.loadVimrc, "/etc/vim/vimrc")
     require("vim.plugin").startup()
 
-    if args and args[1] then
-        fio.cmdOpen(args[1])
-    else
-        S.message = "openvim  :e <file> open  :q quit  /pat search  Ctrl+[ normal"
+    -- openvim [--set opt]... [--cmd ':cmd']... [--config pastebin:id] [file]: --set before
+    -- the file opens, --cmd after it (as Vim's -c).
+    local command = require("vim.command")
+    local file, cmds, config = nil, {}, nil
+    local i = 1
+    while args[i] do
+        local a = args[i]
+        if (a == "--set" or a == "--cmd" or a == "-c" or a == "--config") and args[i + 1] then
+            local v = args[i + 1]
+            if a == "--set" then
+                local ok, err = pcall(command.set, v)
+                if not ok then S.message, S.messageErr = tostring(err), true end
+            elseif a == "--config" then config = v
+            else cmds[#cmds + 1] = v end
+            i = i + 2
+        else
+            file = a
+            i = i + 1
+        end
     end
+    if file then
+        fio.cmdOpen(file)
+    else
+        S.message = "openvim  :e <file> open  :q quit  :help keys  Ctrl+[ normal"
+    end
+    for _, c in ipairs(cmds) do
+        local ok, err = pcall(command.execCommand, (c:gsub("^:", "")))
+        if not ok then S.message, S.messageErr = tostring(err), true end
+    end
+    if config then pcall(command.source, config) end
 
     -- The shell's colours, given back at exit: the renderer leaves the GPU in its own.
     local gpu = require("component").gpu
@@ -66,6 +91,21 @@ local function main(args)
                 end)
                 if not ok then S.message = tostring(err) end
             end
+
+        elseif evType == "openvim_ctl" then
+            -- vimctl: set <option> [value] | cmd <ex command>
+            local ok, err = pcall(function()
+                local command = require("vim.command")
+                if a1 == "set" then
+                    command.set(a3 ~= nil and (tostring(a2) .. "=" .. tostring(a3)) or tostring(a2))
+                elseif a1 == "cmd" then
+                    command.execCommand((tostring(a2):gsub("^:", "")))
+                else
+                    error("unknown request " .. tostring(a1), 0)
+                end
+                edit.clampCursor()
+            end)
+            if not ok then S.message, S.messageErr = "vimctl: " .. tostring(err), true end
 
         elseif evType == "clipboard" then
             local ok, err = pcall(function()

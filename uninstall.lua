@@ -52,6 +52,7 @@ end
 
 local CORE_FILES = {
     "/usr/bin/openvim",
+    "/usr/bin/vimctl",
     "/usr/lib/vim/state.lua",
     "/usr/lib/vim/input.lua",
     "/usr/lib/vim/config.lua",

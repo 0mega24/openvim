@@ -41,9 +41,10 @@ package.loaded.filesystem = {
     end,
 }
 
--- Opens `lines` as a file named like `filename`, plays `notation` and returns the final state:
+-- Opens `lines` as a file named like `filename` (after the command-line arguments args), plays
+-- `notation` and returns the final state:
 -- { lines, row, col, mode, message }, or nil and the error that ended the editor.
-function M.play(lines, notation, filename, w, h)
+function M.play(lines, notation, filename, w, h, args)
     -- A fixed path: the status bar shows it, and screen snapshots must not change between runs.
     local file = "test/.run/" .. filename
     local f = assert(realOpen(file, "w"))
@@ -56,7 +57,9 @@ function M.play(lines, notation, filename, w, h)
     local function limit() error("step limit reached") end
     fake.onKey = function() debug.sethook(limit, "", STEP_LIMIT) end -- the limit is per key
     fake.onKey()
-    local ok, err = pcall(main, file)
+    args = args or {}
+    args[#args + 1] = file
+    local ok, err = pcall(main, table.unpack(args))
     debug.sethook()
     fake.onKey = nil
     os.remove(file)

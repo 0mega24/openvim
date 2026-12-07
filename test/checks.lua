@@ -8,8 +8,8 @@ local list = {}
 local function check(name, fn) list[#list + 1] = { name = name, fn = fn } end
 
 local t = {}
-function t.play(lines, keys, filename)
-    local st, err = harness.play(lines, keys, filename or "check.txt")
+function t.play(lines, keys, filename, args)
+    local st, err = harness.play(lines, keys, filename or "check.txt", nil, nil, args)
     assert(st, "editor crashed: " .. tostring(err))
     return st
 end
@@ -70,6 +70,23 @@ check(":set takes Vim and config names, no, ! and =", function()
     t.eq(st.message, "E518: Unknown option: nosuch", "unknown")
     st = t.play({ "abc" }, ":set ts?<CR>")
     t.eq(st.message, "ts=2", "query")
+end)
+
+check("openvim --set and --cmd apply on start", function()
+    local st = t.play({ "a", "b" }, "", nil, { "--set", "ts=4", "--set", "nonu", "--cmd", ":2" })
+    t.eq(st.cfg.tabWidth, 4, "--set ts=4")
+    t.eq(st.cfg.showNumbers, false, "--set nonu")
+    t.eq(st.row, 2, "--cmd :2 after the file opened")
+end)
+
+check("vimctl set and cmd change a running editor", function()
+    local st = t.play({ "a", "b" }, "<Signal>openvim_ctl vimctl set tabWidth 4</Signal>")
+    t.eq(st.cfg.tabWidth, 4, "set tabWidth 4")
+    st = t.play({ "a", "b" }, "<Signal>openvim_ctl vimctl set cc=100</Signal><Signal>openvim_ctl vimctl cmd :2d</Signal>")
+    t.eq(st.cfg.colorColumn, 100, "set cc=100")
+    t.eq(#st.lines, 1, "cmd :2d")
+    st = t.play({ "a" }, "<Signal>openvim_ctl vimctl set nosuch</Signal>")
+    t.eq(st.message, "vimctl: E518: Unknown option: nosuch", "error shows")
 end)
 
 -- -- Plugins (openvim-flo.1) ---------------------------------------------------------

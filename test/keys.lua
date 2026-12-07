@@ -24,15 +24,21 @@ local function plain(ch)
     return { char = ch:byte(), code = K[ch:lower()] or 0 }
 end
 
--- Returns a list of {char, code, ctrl} events, and {clip = text} for <Paste>text</Paste>
--- (a clipboard signal; <CR> in it is a line break).
+-- Returns a list of {char, code, ctrl} events, {clip = text} for <Paste>text</Paste> (a
+-- clipboard signal; <CR> in it is a line break) and {signal = {name, args...}} for
+-- <Signal>name arg ...</Signal> (computer.pushSignal; arguments split at spaces).
 return function(notation)
     local events, i = {}, 1
     while i <= #notation do
         local clip, after = notation:match("^<Paste>(.-)</Paste>()", i)
+        local signal, sigAfter = notation:match("^<Signal>(.-)</Signal>()", i)
         local name, stop = notation:match("^<([%w%-]+)>()", i)
         local ev
-        if clip then
+        if signal then
+            local parts = {}
+            for w in signal:gmatch("%S+") do parts[#parts + 1] = w end
+            ev, stop = { signal = parts }, sigAfter
+        elseif clip then
             ev, stop = { clip = clip:gsub("<CR>", "\n") }, after
         elseif name and named[name] then
             ev = named[name]
@@ -42,7 +48,7 @@ return function(notation)
         else
             ev, stop = plain(notation:sub(i, i)), i + 1
         end
-        events[#events + 1] = { char = ev.char, code = ev.code, ctrl = ev.ctrl or false, clip = ev.clip }
+        events[#events + 1] = { char = ev.char, code = ev.code, ctrl = ev.ctrl or false, clip = ev.clip, signal = ev.signal }
         i = stop
     end
     return events

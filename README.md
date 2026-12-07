@@ -23,7 +23,18 @@ Files are installed to `/usr/bin/openvim` and `/usr/lib/vim/`.
 ```
 openvim <file>
 openvim newfile.lua
+openvim --set ts=4 --set nonu --cmd ':42' file.lua
 ```
+
+| Option | Does |
+|--------|------|
+| `--set {option}` | `:set {option}` before the file opens (any number of times) |
+| `--cmd ':{command}'` / `-c` | Runs the ex command after the file opened (any number of times) |
+| `--config pastebin:{id}` | Loads a config from pastebin (see Configuration) |
+
+`vimctl` changes a running openvim on the same computer, for scripts and other programs (an rc
+service, an event handler): `vimctl set tabWidth 4`, `vimctl set nonu`, `vimctl cmd ':w'`. It sends
+the signal `openvim_ctl`, which openvim reads between keys.
 
 ---
 
