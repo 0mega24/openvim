@@ -8,6 +8,7 @@ M.cfg = {
     colorColumn  = 80,
     tabWidth     = 2,
     scrollOff    = 5,
+    timeoutLen   = 1000,  -- ms a key that may start a longer mapping waits for the next
     syntax       = nil,   -- nil = auto-detect, "lua", or "text"
 }
 

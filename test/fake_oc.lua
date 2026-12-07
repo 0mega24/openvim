@@ -124,8 +124,11 @@ function gpu.copy(x, y, w, h, tx, ty)
 end
 
 -- Next scripted event as OC's ("key_down", keyboardAddress, char, code); nil stops the editor.
-local function nextEvent()
+-- A pull with a timeout when no scripted key is left times out (returns nothing) instead:
+-- the keys were typed, then the player waited.
+local function nextEvent(timeout)
     if M.onKey then M.onKey() end
+    if timeout and #queue == 0 then return nil end
     local ev = table.remove(queue, 1)
     if not ev then
         M.finalScreen = M.colorScreen() -- the editor clears the screen when it exits

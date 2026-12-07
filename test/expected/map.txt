@@ -60,3 +60,23 @@ mode: n
 cursor: 1 1
 mode: n
 |three
+
+== insert key waits, then times out to its own mapping
+cursor: 1 2
+mode: i
+|Jbar
+
+== insert prefix of a longer mapping times out unmapped
+cursor: 1 2
+mode: i
+|jbar
+
+== normal mapping that starts a longer one runs after the timeout
+cursor: 1 1
+mode: n
+|two
+
+== longest mapping runs, the rest is read again
+cursor: 1 1
+mode: n
+|three

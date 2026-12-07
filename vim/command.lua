@@ -322,6 +322,9 @@ function M.execCommand(cmd)
     elseif cmd:match("^set tabstop=(%d+)$") or cmd:match("^set ts=(%d+)$") then
         cfg.cfg.tabWidth = tonumber(cmd:match("(%d+)$"))
         S.message = "tabwidth="..cfg.cfg.tabWidth
+    elseif cmd:match("^set timeoutlen=(%d+)$") or cmd:match("^set tm=(%d+)$") then
+        cfg.cfg.timeoutLen = tonumber(cmd:match("(%d+)$"))
+        S.message = "timeoutlen="..cfg.cfg.timeoutLen
     elseif cmd:match("^set scrolloff=(%d+)$") or cmd:match("^set so=(%d+)$") then
         cfg.cfg.scrollOff = tonumber(cmd:match("(%d+)$"))
         S.message = "scrolloff="..cfg.cfg.scrollOff

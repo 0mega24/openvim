@@ -69,9 +69,8 @@ end
 
 -- -- Mappings ---------------------------------------------------------------------
 -- S.maps[mode][lhs] = { rhs = tokens, noremap = bool, text = "lhs rhs" as typed }, with
--- mode n, v or i and lhs the concatenated tokens. Keys that start a mapping wait in
--- S.mapKeys. There is no timeout (Vim's 'timeoutlen'): a full match runs at once, and a
--- key that ends every possible match sends the waiting keys on unmapped.
+-- mode n, v or i and lhs the concatenated tokens. Keys that could start a longer mapping
+-- wait in S.mapKeys; the main loop calls M.timeout() when no key comes for 'timeoutlen'.
 
 local MAP_MODE = { normal = "n", visual = "v", insert = "i" }
 local MAX_MAP_DEPTH = 50
@@ -87,32 +86,72 @@ local function atCommandStart()
     return true
 end
 
+local function currentMaps()
+    local m = MAP_MODE[S.mode]
+    return m and S.maps[m], m
+end
+
+local function hasLonger(maps, lhs)
+    for key in pairs(maps) do
+        if #key > #lhs and key:sub(1, #lhs) == lhs then return true end
+    end
+    return false
+end
+
+local route -- defined below: mapping, then the mode
+
+local function expand(entry)
+    if S.mapDepth >= MAX_MAP_DEPTH then error("E223: recursive mapping", 0) end
+    S.mapDepth = S.mapDepth + 1
+    local ok, err = pcall(M.play, entry.rhs, entry.noremap)
+    S.mapDepth = S.mapDepth - 1
+    if not ok then error(err, 0) end
+end
+
+-- Ends a wait: the longest start of the waiting keys that is a mapping runs (or else the
+-- first key goes on unmapped), and the keys after it are read again.
+local function resolve(maps, waiting)
+    local used = 1
+    for n = #waiting, 1, -1 do
+        local entry = maps[table.concat(waiting, "", 1, n)]
+        if entry then
+            expand(entry)
+            used = n
+            break
+        end
+        if n == 1 then dispatch(waiting[1]) end
+    end
+    for k = used + 1, #waiting do route(waiting[k]) end
+end
+
 -- Applies mappings to tok. Returns true when the mapping layer took the token.
 local function mapped(tok)
-    local m = MAP_MODE[S.mode]
-    local maps = m and S.maps[m]
+    local maps, m = currentMaps()
     if not maps or not next(maps) then return false end
     if #S.mapKeys == 0 and m ~= "i" and not atCommandStart() then return false end
     local waiting = S.mapKeys
     waiting[#waiting + 1] = tok
     local lhs = table.concat(waiting)
-    local entry = maps[lhs]
-    if entry then
-        S.mapKeys = {}
-        if S.mapDepth >= MAX_MAP_DEPTH then error("E223: recursive mapping", 0) end
-        S.mapDepth = S.mapDepth + 1
-        local ok, err = pcall(M.play, entry.rhs, entry.noremap)
-        S.mapDepth = S.mapDepth - 1
-        if not ok then error(err, 0) end
-        return true
-    end
-    for key in pairs(maps) do
-        if key:sub(1, #lhs) == lhs then return true end
-    end
+    if hasLonger(maps, lhs) then return true end -- wait for more keys or the timeout
     S.mapKeys = {}
-    for _, t in ipairs(waiting) do dispatch(t) end
+    resolve(maps, waiting)
     return true
 end
+
+route = function(tok, noremap)
+    if noremap or not mapped(tok) then dispatch(tok) end
+end
+
+-- No key came for 'timeoutlen' while keys wait for a longer mapping.
+function M.timeout()
+    local waiting = S.mapKeys
+    if #waiting == 0 then return end
+    S.mapKeys = {}
+    resolve(currentMaps() or {}, waiting)
+end
+
+-- True while keys wait for a longer mapping (the main loop then pulls with a timeout).
+function M.waiting() return #S.mapKeys > 0 end
 
 -- Sends one token to the current mode, through the mappings. Macro recording is done
 -- here, so a macro holds the keys as typed, before mapping.
@@ -121,7 +160,7 @@ function M.feed(tok, noremap)
         local rec = S.macroRec
         rec[#rec + 1] = tok
     end
-    if noremap or not mapped(tok) then dispatch(tok) end
+    route(tok, noremap)
 end
 
 -- Plays tokens back (macros, dot repeat, :normal, mappings). Nested plays are not

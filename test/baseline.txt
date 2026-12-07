@@ -30,6 +30,10 @@ map: vnoremap
 map: nunmap
 map: dot repeats the mapped change
 map: macro holds the typed keys
+map: insert key waits, then times out to its own mapping
+map: insert prefix of a longer mapping times out unmapped
+map: normal mapping that starts a longer one runs after the timeout
+map: longest mapping runs, the rest is read again
 motion: l moves right
 motion: h stops at column 1
 motion: w next word

@@ -210,6 +210,7 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 | `:set colorcolumn={n}` | Show a ruler at column n |
 | `:set tabstop={n}` / `:set ts={n}` | Set tab/indent width |
 | `:set scrolloff={n}` / `:set so={n}` | Lines to keep above/below cursor |
+| `:set timeoutlen={n}` / `:set tm={n}` | Milliseconds to wait for the rest of a mapping |
 
 ---
 
@@ -234,8 +235,9 @@ inoremap jk <Esc>
 nnoremap <leader>t :lua S.message = os.date()<CR>
 ```
 
-A mapping runs as soon as its keys are typed; there is no timeout as in Vim. Macros record the
-keys as typed, and `.` repeats the change the mapping made.
+When the typed keys can still become a longer mapping, openvim waits for the next key, as Vim
+does. After `timeoutlen` ms (default 1000) with no key, the longest mapping that matches runs.
+Macros record the keys as typed, and `.` repeats the change the mapping made.
 
 ---
 

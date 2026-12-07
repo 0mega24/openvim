@@ -59,3 +59,22 @@ keys: :nnoremap Q dd<CR>qaQq@a
 |one
 |two
 |three
+
+== insert key waits, then times out to its own mapping
+keys: :inoremap j J<CR>:inoremap jk <lt>Esc><CR>ij
+|bar
+
+== insert prefix of a longer mapping times out unmapped
+keys: :inoremap jk <lt>Esc><CR>ij
+|bar
+
+== normal mapping that starts a longer one runs after the timeout
+keys: :nnoremap Q dd<CR>:nnoremap QQ x<CR>Q
+|one
+|two
+
+== longest mapping runs, the rest is read again
+keys: :nnoremap Q dd<CR>:nnoremap QQQ x<CR>QQ
+|one
+|two
+|three

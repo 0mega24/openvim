@@ -31,9 +31,19 @@ local function main(args)
     while S.running do
         render.render()
 
-        local evType, _, a1, a2, a3 = term.pull()
+        -- Keys that may start a longer mapping wait 'timeoutlen' for the next key.
+        local evType, _, a1, a2, a3
+        if input.waiting() then
+            evType, _, a1, a2, a3 = term.pull(cfg.cfg.timeoutLen / 1000)
+        else
+            evType, _, a1, a2, a3 = term.pull()
+        end
 
-        if evType == "key_down" then
+        if evType == nil and input.waiting() then
+            local ok, err = pcall(input.timeout)
+            if not ok then S.message = tostring(err) end
+            edit.clampCursor()
+        elseif evType == "key_down" then
             S.message = ""
             local tok = input.token(a1, a2)
             if tok then
