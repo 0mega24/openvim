@@ -420,7 +420,6 @@ end
 function M.execCommand(cmd)
     cmd = cmd:match("^%s*(.-)%s*$")
     local fio = require("vim.fileio")
-    local cfg = require("vim.config")
 
     local r1, r2, rest = readRange(cmd)
     local hasRange = r1 ~= nil
@@ -499,12 +498,12 @@ function M.execCommand(cmd)
         S.hlHidden = true
     elseif cmd:match("^colo%a*$") or cmd:match("^colo%a*%s") then
         local colors = require("vim.colors")
-        local name = cmd:match("%s+(%S+)")
-        if not name then
+        local scheme = cmd:match("%s+(%S+)")
+        if not scheme then
             S.message = colors.name
             return
         end
-        colors.apply(name)
+        colors.apply(scheme)
         S.mlCache = {}
         syn.markBufDirty(1)
         redraw()

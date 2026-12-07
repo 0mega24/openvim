@@ -1,7 +1,7 @@
 -- Test and score entry point. Run from the repo root with Lua 5.3:
 --   lua test/main.lua test [-v]   cases vs. expected; fails if a case in test/baseline.txt fails
 --   lua test/main.lua baseline    write the passing cases to test/baseline.txt
---   lua test/main.lua screens     write the screen snapshots to test/screens/ (after an intended change)
+--   lua test/main.lua screens     write the screen snapshots to test/screens/ (intended change)
 --   lua test/main.lua bench       render and CPU cost of the fixed scenarios
 --   lua test/main.lua score       both, and one line appended to docs/score.tsv
 package.path = "test/?.lua;" .. package.path
@@ -148,7 +148,7 @@ local function bench()
         for _, n in pairs(fake.calls) do
             calls = calls + n
         end
-        st = nil -- it holds the buffer
+        st = nil -- luacheck: ignore 311 (frees the buffer before stateKb)
         local kept = stateKb()
         print(row:format(sc[1], nkeys, fake.gpuMs() / nkeys, calls / nkeys, cpu / nkeys, kept))
         tot.keys, tot.ms, tot.calls, tot.cpu =

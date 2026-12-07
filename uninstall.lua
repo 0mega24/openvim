@@ -41,12 +41,7 @@ end
 local function removeDir(path)
     if not filesystem.exists(path) then return end
     -- Only remove if empty.
-    local empty = true
-    for _ in filesystem.list(path) do
-        empty = false
-        break
-    end
-    if empty then filesystem.remove(path) end
+    if filesystem.list(path)() == nil then filesystem.remove(path) end
 end
 
 -- -- Files installed by the installer -----------------------------------------

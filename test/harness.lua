@@ -22,12 +22,14 @@ local function hostPath(path)
         path:gsub("^/home/%.vim/", M.userPlugins and "test/home/.vim/" or "test/.run/no-plugins/")
     )
 end
+-- luacheck: push ignore 121 122 (the harness replaces io.open and loadfile on purpose)
 io.open = function(path, mode)
     if path == "/home/.vimrc" or path:match("^/etc/vim/") then return nil, "no vimrc in tests" end
     return realOpen(hostPath(path), mode)
 end
 local realLoadfile = loadfile
 loadfile = function(path, ...) return realLoadfile(hostPath(path), ...) end
+-- luacheck: pop
 package.loaded.filesystem = {
     isDirectory = function(path)
         local ok = os.execute("test -d '" .. hostPath(path) .. "'")

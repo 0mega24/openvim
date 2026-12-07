@@ -108,6 +108,8 @@ local function writeFile(path, data)
     return true
 end
 
+local gpu -- nil on a machine without one: no colours
+
 local function coloured(fg, text)
     local old = gpu and gpu.getForeground()
     if gpu then gpu.setForeground(fg) end
@@ -135,13 +137,10 @@ end
 
 -- -- Main ---------------------------------------------------------------------
 
-gpu = nil
 do
     local ok, g = pcall(function() return component.gpu end)
     if ok then gpu = g end
 end
-
-local modeLabel = ({ install = "Installing", update = "Updating", replace = "Replacing" })[MODE]
 
 print("openvim " .. MODE)
 print("  repo:   github.com/0mega24/openvim")

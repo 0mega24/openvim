@@ -53,7 +53,8 @@ return function(api)
         return out
     end
 
-    local LEVEL = { "keyword", "func", "builtin", "number", "string", "normal" } -- SYN fields: :colorscheme
+    -- SYN field names, read at each draw so that :colorscheme changes them.
+    local LEVEL = { "keyword", "func", "builtin", "number", "string", "normal" }
 
     api.command("MdOutline", function()
         local hs = headings()

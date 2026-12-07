@@ -4,7 +4,8 @@
 -- the delimiter; a quoted field over more than one line is not supported.
 return function(api)
     local SYN = api.colors
-    local RAINBOW = { "keyword", "string", "number", "func", "builtin", "comment" } -- read each draw: :colorscheme
+    -- SYN field names, read at each draw so that :colorscheme changes them.
+    local RAINBOW = { "keyword", "string", "number", "func", "builtin", "comment" }
 
     -- Fields of line: { s, e } columns of each field (without the delimiter after it).
     local function fields(line, delim)

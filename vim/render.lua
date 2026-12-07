@@ -324,7 +324,7 @@ local function statusLine(fmt, modeLabel, synType)
     return " " .. (left or text) .. " ", right and (" " .. right .. " ") or ""
 end
 
-local function drawStatusBar(nw, synType)
+local function drawStatusBar(synType)
     local modeLabel = ({
         normal = "NORMAL",
         insert = "INSERT",
@@ -566,7 +566,7 @@ function M.render()
         gpu.fill(1, S.H, S.W, 1, " ")
         gpu.set(1, S.H, S.searchDir .. S.cmdline)
     else
-        drawStatusBar(nw, synType)
+        drawStatusBar(synType)
     end
 
     if S.mode == "command" or S.mode == "search" then

@@ -101,7 +101,6 @@ local function main(args)
         elseif evType == "openvim_ctl" then
             -- vimctl: set <option> [value] | cmd <ex command>
             local ok, err = pcall(function()
-                local command = require("vim.command")
                 if a1 == "set" then
                     command.set(a3 ~= nil and (tostring(a2) .. "=" .. tostring(a3)) or tostring(a2))
                 elseif a1 == "cmd" then

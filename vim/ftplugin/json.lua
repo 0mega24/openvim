@@ -80,7 +80,7 @@ return function(api)
     -- Parses the lines; returns the value, or nil, row, col, message.
     local function parse(lines)
         local s = table.concat(lines, "\n")
-        local ok, v, stop = pcall(function()
+        local ok, v = pcall(function()
             local val, j = value(s, skip(s, 1))
             j = skip(s, j)
             if j <= #s then fail(j, "text after the end") end

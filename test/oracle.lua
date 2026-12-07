@@ -34,13 +34,14 @@ local function play(case)
     end
     -- <Paste>a<CR>b</Paste> is a paste from the clipboard: Neovim's own paste (vim.paste).
     local keys = case.keys:gsub("<Paste>(.-)</Paste>", function(text)
-        local lines = {}
+        local quoted = {}
         for line in (text:gsub("<CR>", "\n") .. "\n"):gmatch("(.-)\n") do
-            lines[#lines + 1] = ("%q"):format(line)
+            quoted[#quoted + 1] = ("%q"):format(line)
         end
-        return "<Cmd>lua vim.paste({" .. table.concat(lines, ",") .. "}, -1)<CR>"
+        return "<Cmd>lua vim.paste({" .. table.concat(quoted, ",") .. "}, -1)<CR>"
     end) .. "<Cmd>lua snap()<CR>"
-    api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, true, true), "xt", false) -- do_lt: see 0002
+    -- do_lt: see spec/decisions/0002
+    api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, true, true), "xt", false)
     api.nvim_feedkeys(toNormal, "xt", false) -- back to Normal from any mode, for the next case
     vim.cmd("enew!")
     api.nvim_buf_delete(buf, { force = true })

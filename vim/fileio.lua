@@ -55,7 +55,7 @@ function M.cmdOpen(path)
         S.message = "Usage: :e <filename>"
         return
     end
-    local lines, err = readFile(path)
+    local lines = readFile(path)
     if not lines then
         S.buf = { "" }
         S.filename = path

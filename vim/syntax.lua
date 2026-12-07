@@ -214,10 +214,7 @@ function M.buildMlCache(syn)
         if not isLua or line:find(ml and "]]" or "[[", 1, true) then
             nextMl = select(2, tok(line, ml))
         end
-        if start > 1 and nextMl == S.mlCache[i + 1] then
-            ml = nextMl
-            break
-        end
+        if start > 1 and nextMl == S.mlCache[i + 1] then break end
         ml = nextMl
     end
     if lastI > S.dirtyTo then S.dirtyTo = lastI end
