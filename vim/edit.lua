@@ -136,23 +136,6 @@ function M.deleteCharRange(r1, c1, r2, c2)
     syn.markBufDirty(r1)
 end
 
--- Toggle case of n characters starting at (row, col).
-function M.toggleCase(row, col, n)
-    local line = S.buf[row]
-    local res  = {}
-    for i = 1, #line do
-        local ch = line:sub(i,i)
-        if i >= col and i < col+n then
-            local lo = ch:lower()
-            ch = (ch == lo) and ch:upper() or lo
-        end
-        res[#res+1] = ch
-    end
-    S.buf[row]  = table.concat(res)
-    S.modified  = true
-    syn.markBufDirty(row, false)
-end
-
 -- o and O: opens a line below or above the cursor with the same indent (autoindent).
 function M.openLine(below)
     local indent = S.buf[S.cy]:match("^%s*")
