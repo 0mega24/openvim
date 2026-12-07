@@ -131,9 +131,16 @@ function M.markBufDirty(from, toEnd)
     S.bufDirty = true
 end
 
+-- Highlight segments of one line, tokenised when it is drawn: caching them for every line
+-- of a file cost megabytes (OC machines have about 2 MB).
+function M.segments(row)
+    return (M.tokenizeLua(S.buf[row] or "", S.mlCache[row]))
+end
+
+-- Keeps mlCache: the multi-line comment/string state at the start of each line.
 function M.buildMlCache(syn)
     if syn ~= "lua" then
-        S.mlCache = {}; S.segCache = {}; S.dirtyFrom = 1
+        S.mlCache = {}; S.dirtyFrom = 1
         return
     end
     if S.dirtyFrom > #S.buf then return end
@@ -143,8 +150,7 @@ function M.buildMlCache(syn)
     for i = start, #S.buf do
         lastI = i
         S.mlCache[i] = ml
-        local segs, nextMl = M.tokenizeLua(S.buf[i] or "", ml)
-        S.segCache[i] = segs
+        local _, nextMl = M.tokenizeLua(S.buf[i] or "", ml)
         if start > 1 and nextMl == S.mlCache[i+1] then
             ml = nextMl; break
         end

@@ -52,7 +52,6 @@ S.prevNw      = -1
 S.prevMode    = "normal"
 S.bufDirty    = true
 S.mlCache     = {}
-S.segCache    = {}
 S.dirtyFrom   = 1
 S.dirtyTo     = 0
 
@@ -103,7 +102,6 @@ function S.reset()
     S.prevMode      = "normal"
     S.bufDirty      = true
     S.mlCache       = {}
-    S.segCache      = {}
     S.dirtyFrom     = 1
     S.dirtyTo       = 0
     S._curFg        = -1

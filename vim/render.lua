@@ -55,7 +55,7 @@ local function drawLineContent(row, bufRow, nw, tw, synType)
     local line     = S.buf[bufRow]
 
     if synType == "lua" then
-        local segs = S.segCache[bufRow] or {}
+        local segs = syn.segments(bufRow)
         setColor(SYN.normal, lineBg)
         local raw = line:sub(S.scrollX+1, S.scrollX+tw)
         gpu.set(nw+1, row, raw..string.rep(" ", tw-#raw))
@@ -133,7 +133,7 @@ local function drawLineStrip(row, bufRow, nw, fromBufCol, toBufCol, synType)
     gpu.set(scrX, row, raw..string.rep(" ", strW-#raw))
 
     if synType == "lua" then
-        local segs = S.segCache[bufRow] or {}
+        local segs = syn.segments(bufRow)
         for _, seg in ipairs(segs) do
             local vbs = math.max(seg.col, fromBufCol)
             local vbe = math.min(seg.col+#seg.text-1, toBufCol)
