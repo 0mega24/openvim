@@ -1,0 +1,48 @@
+.PHONY: build test lint fmt fmt-check quick check oracle baseline bench score clean
+
+# Every build and test runs at low CPU and IO priority, so the desktop stays usable while
+# worktrees build. LOWPRIO=0 turns it off (benchmarks).
+LOWPRIO ?= 1
+ifeq ($(LOWPRIO),1)
+$(shell renice -n 19 -p $$PPID >/dev/null 2>&1; ionice -c 3 -p $$PPID >/dev/null 2>&1)
+endif
+# Use the dev shell when not in it already.
+ifeq ($(IN_NIX_SHELL),)
+DEV ?= nix develop -c
+endif
+
+LUA_FILES := openvim.lua install.lua uninstall.lua $(wildcard vim/*.lua) $(wildcard test/*.lua)
+
+build:
+	@echo "nothing to build: openvim is Lua; make lint checks the syntax"
+
+test:
+	$(DEV) lua test/main.lua test
+
+lint:
+	$(DEV) luac -p $(LUA_FILES)
+
+fmt fmt-check:
+	@echo "no formatter configured"
+
+# OC fonts and the installer break on non-ASCII bytes in source files.
+quick:
+	@! grep -n -P '[^\x00-\x7F]' $(LUA_FILES) vimrc.template || { echo "non-ASCII bytes above"; exit 1; }
+
+check:
+	$(MAKE) -j --output-sync quick lint test build
+
+oracle:
+	$(DEV) nvim --clean --headless -l test/oracle.lua test/cases/*.txt 2>/dev/null
+
+baseline:
+	$(DEV) lua test/main.lua baseline
+
+bench:
+	$(DEV) lua test/main.lua bench
+
+score:
+	$(DEV) lua test/main.lua score
+
+clean:
+	@echo "nothing to clean"
