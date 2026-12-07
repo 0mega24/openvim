@@ -81,6 +81,9 @@ function S.reset()
     S.prevScrollX = 0
     S.prevCy      = 0
     S.prevNw      = -1
+    S.prevBufLen  = 0
+    S.prevStatus  = nil   -- status line as drawn (mode, file, message), nil: draw it all
+    S.prevRight   = ""    -- the position part of it
     S.prevMode    = "normal"
     S.bufDirty    = true
     S.mlCache     = {}

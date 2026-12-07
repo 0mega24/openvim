@@ -29,10 +29,10 @@ local function redrawGutter(nw, startRow, endRow)
     if nw == 0 then return end
     local fmt    = "%"..(nw-1).."d "
     local curRow = S.cy - S.scrollY
-    setColor(0x4a4a6a, 0x000000)
     for row = startRow, endRow do
         local br = row + S.scrollY
         if br <= #S.buf and row ~= curRow then
+            setColor(0x4a4a6a, 0x000000)
             local rel = cfg.cfg.relativeNums and math.abs(br-S.cy) or br
             gpu.set(1, row, string.format(fmt, rel))
         end
@@ -43,144 +43,136 @@ local function redrawGutter(nw, startRow, endRow)
     end
 end
 
--- Draws the coloured tokens of line[fromCol..toCol] over text already drawn in SYN.normal.
--- A colour change costs twice a set, so: one change per colour, and tokens of one colour
--- that only spaces separate join into one set (a space looks the same in any colour).
-local function drawTokens(row, line, segs, fromCol, toCol, nw, lineBg)
+-- A relative number depends only on the screen distance to the cursor row, so when the cursor
+-- moves d rows on screen the gutter moves d rows with it: one copy, then draw the rows the
+-- copy did not fill and the cursor row. A full redraw when a row past the end of the buffer
+-- (no number) is on screen now or was before.
+local function shiftGutter(nw, d)
+    if nw == 0 then return end
+    local H = S.textH
+    if math.abs(d) >= H or S.scrollY + H > math.min(#S.buf, S.prevBufLen) then
+        return redrawGutter(nw, 1, H)
+    end
+    if d > 0 then
+        gpu.copy(1, 1, nw, H - d, 0, d)
+        redrawGutter(nw, 1, d)
+    elseif d < 0 then
+        gpu.copy(1, 1 - d, nw, H + d, 0, d)
+        redrawGutter(nw, H + d + 1, H)
+    end
+    local cur = S.cy - S.scrollY
+    redrawGutter(nw, cur, cur)
+end
+
+-- -- Rows ---------------------------------------------------------------------------
+-- A colour change costs twice a set, so rows are drawn in layers (base text, syntax tokens,
+-- colour column, visual selection, cursor), and each layer draws all its cells of one colour
+-- together: a frame sets each colour once, not once per row. Within a row the layers keep
+-- their order, so what is drawn over what does not change.
+
+local COLOR = 16777216 -- colour key: background * COLOR + foreground, sorted by background
+
+local function newLayer() return { keys = {}, cells = {} } end
+
+local function addCell(layer, fg, bg, x, row, text)
+    local key = bg * COLOR + fg
+    local list = layer.cells[key]
+    if not list then
+        list = {}
+        layer.cells[key] = list
+        layer.keys[#layer.keys+1] = key
+    end
+    list[#list+1] = { x, row, text }
+end
+
+local function drawLayer(layer)
+    table.sort(layer.keys)
+    for _, key in ipairs(layer.keys) do
+        setColor(key % COLOR, key // COLOR)
+        for _, c in ipairs(layer.cells[key]) do gpu.set(c[1], c[2], c[3]) end
+    end
+end
+
+-- Token cells of line[fromCol..toCol] in their colours (over the base text in SYN.normal).
+-- Tokens of one colour that only spaces separate join into one cell (a space looks the same
+-- in any colour).
+local function addTokens(layer, row, line, segs, fromCol, toCol, nw, lineBg)
     local normal = syn.SYN.normal
-    local runs, colors = {}, {}
+    local open = {} -- colour -> its last run { s, e }
+    local runs = {}
     for _, seg in ipairs(segs) do
         local s = math.max(seg.col, fromCol)
         local e = math.min(seg.col + #seg.text - 1, toCol)
         if seg.color ~= normal and s <= e then
-            local list = runs[seg.color]
-            if not list then
-                list = {}
-                runs[seg.color] = list
-                colors[#colors+1] = seg.color
-            end
-            local last = list[#list]
+            local last = open[seg.color]
             if last and not line:sub(last[2]+1, s-1):find("%S") then last[2] = e
-            else list[#list+1] = { s, e } end
-        end
-    end
-    for _, color in ipairs(colors) do
-        setColor(color, lineBg)
-        for _, r in ipairs(runs[color]) do
-            gpu.set(nw + r[1] - S.scrollX, row, line:sub(r[1], r[2]))
-        end
-    end
-end
-
-local function drawLineContent(row, bufRow, nw, tw, synType)
-    if bufRow > #S.buf then
-        setColor(0x3a3a6a, 0x000000)
-        gpu.set(1, row, "~"..string.rep(" ", S.W-1))
-        return
-    end
-    local SYN      = syn.SYN
-    local isCursor = cfg.cfg.cursorLine and (bufRow == S.cy)
-    local lineBg   = isCursor and 0x1a1a2e or 0x000000
-    local line     = S.buf[bufRow]
-
-    if synType == "lua" then
-        setColor(SYN.normal, lineBg)
-        local raw = line:sub(S.scrollX+1, S.scrollX+tw)
-        gpu.set(nw+1, row, raw..string.rep(" ", tw-#raw))
-        drawTokens(row, line, syn.segments(bufRow), S.scrollX+1, S.scrollX+tw, nw, lineBg)
-    else
-        setColor(0xffffff, lineBg)
-        local raw = line:sub(S.scrollX+1, S.scrollX+tw)
-        gpu.set(nw+1, row, raw..string.rep(" ", tw-#raw))
-    end
-
-    local cc = cfg.cfg.colorColumn
-    if cc and cc > 0 and cc > S.scrollX and cc <= S.scrollX+tw then
-        local cch = cc <= #line and line:sub(cc,cc) or " "
-        setColor(isCursor and 0xdddddd or 0x888888, isCursor and 0x2d1030 or 0x1a0020)
-        gpu.set(nw+cc-S.scrollX, row, cch)
-    end
-
-    if S.mode == "visual" then
-        local ss, se = require("vim.visual").span(bufRow)
-        if ss then
-            local vss = math.max(ss, S.scrollX+1)
-            local vse = math.min(se, S.scrollX+tw)
-            if vss <= vse then
-                local sel = line:sub(vss,vse)
-                if sel=="" then sel=" " end
-                setColor(0xddddff, 0x3333aa)
-                gpu.set(nw+vss-S.scrollX, row, sel)
+            else
+                last = { s, e, seg.color }
+                open[seg.color] = last
+                runs[#runs+1] = last
             end
         end
     end
-
-    if isCursor and S.mode ~= "visual" then
-        local cch  = S.cx <= #line and line:sub(S.cx,S.cx) or " "
-        local scrx = S.cx - S.scrollX
-        if scrx >= 1 and scrx <= tw then
-            setColor(0x000000, 0x7777bb)
-            gpu.set(nw+scrx, row, cch)
-        end
+    for _, r in ipairs(runs) do
+        addCell(layer, r[3], lineBg, nw + r[1] - S.scrollX, row, line:sub(r[1], r[2]))
     end
 end
 
-local function drawLineStrip(row, bufRow, nw, fromBufCol, toBufCol, synType)
-    local scrX = nw + fromBufCol - S.scrollX
-    local strW = toBufCol - fromBufCol + 1
-    local SYN  = syn.SYN
+-- Draws screen rows (a list) for buffer columns fromCol..toCol. wide: the rows span the whole
+-- text area, so a row past the end of the buffer draws its "~" from column 1.
+local function drawRows(rows, nw, fromCol, toCol, synType, wide)
+    if #rows == 0 then return end
+    local width  = toCol - fromCol + 1
+    local scrX   = nw + fromCol - S.scrollX
+    local baseFg = synType == "lua" and syn.SYN.normal or 0xffffff
+    local cc     = cfg.cfg.colorColumn
+    if not (cc and cc > 0 and cc >= fromCol and cc <= toCol) then cc = nil end
+    local visual = S.mode == "visual" and require("vim.visual")
+    local base, tokens, column, top = newLayer(), newLayer(), newLayer(), newLayer()
 
-    if bufRow > #S.buf then
-        setColor(0x3a3a6a, 0x000000)
-        gpu.set(scrX, row, string.rep(" ", strW))
-        return
-    end
-
-    local isCursor = cfg.cfg.cursorLine and (bufRow == S.cy)
-    local lineBg   = isCursor and 0x1a1a2e or 0x000000
-    local line     = S.buf[bufRow]
-
-    local raw = line:sub(fromBufCol, toBufCol)
-    setColor(synType=="lua" and SYN.normal or 0xffffff, lineBg)
-    gpu.set(scrX, row, raw..string.rep(" ", strW-#raw))
-
-    if synType == "lua" then
-        drawTokens(row, line, syn.segments(bufRow), fromBufCol, toBufCol, nw, lineBg)
-    end
-
-    local cc = cfg.cfg.colorColumn
-    if cc and cc > 0 and cc >= fromBufCol and cc <= toBufCol then
-        local cch = cc <= #line and line:sub(cc,cc) or " "
-        setColor(isCursor and 0xdddddd or 0x888888, isCursor and 0x2d1030 or 0x1a0020)
-        gpu.set(nw+cc-S.scrollX, row, cch)
-    end
-
-    if S.mode == "visual" then
-        local ss, se = require("vim.visual").span(bufRow)
-        if ss then
-            local vss = math.max(ss, fromBufCol)
-            local vse = math.min(se, toBufCol)
-            if vss <= vse then
-                local sel = line:sub(vss,vse)
-                if sel=="" then sel=" " end
-                setColor(0xddddff, 0x3333aa)
-                gpu.set(nw+vss-S.scrollX, row, sel)
+    for _, row in ipairs(rows) do
+        local bufRow = row + S.scrollY
+        if bufRow > #S.buf then
+            if wide then addCell(base, 0x3a3a6a, 0x000000, 1, row, "~"..string.rep(" ", S.W-1))
+            else addCell(base, 0x3a3a6a, 0x000000, scrX, row, string.rep(" ", width)) end
+        else
+            local isCursor = cfg.cfg.cursorLine and (bufRow == S.cy)
+            local lineBg   = isCursor and 0x1a1a2e or 0x000000
+            local line     = S.buf[bufRow]
+            local raw      = line:sub(fromCol, toCol)
+            addCell(base, baseFg, lineBg, scrX, row, raw..string.rep(" ", width-#raw))
+            if synType == "lua" then
+                addTokens(tokens, row, line, syn.segments(bufRow), fromCol, toCol, nw, lineBg)
+            end
+            if cc then
+                local cch = cc <= #line and line:sub(cc,cc) or " "
+                addCell(column, isCursor and 0xdddddd or 0x888888, isCursor and 0x2d1030 or 0x1a0020,
+                        nw+cc-S.scrollX, row, cch)
+            end
+            -- The selection and the cursor cannot share a row's cell: one top layer.
+            if visual then
+                local ss, se = visual.span(bufRow)
+                if ss then
+                    local vss, vse = math.max(ss, fromCol), math.min(se, toCol)
+                    if vss <= vse then
+                        local sel = line:sub(vss,vse)
+                        if sel=="" then sel=" " end
+                        addCell(top, 0xddddff, 0x3333aa, nw+vss-S.scrollX, row, sel)
+                    end
+                end
+            elseif isCursor and S.cx >= fromCol and S.cx <= toCol then
+                local cch = S.cx <= #line and line:sub(S.cx,S.cx) or " "
+                addCell(top, 0x000000, 0x7777bb, nw+S.cx-S.scrollX, row, cch)
             end
         end
     end
-
-    if isCursor and S.mode ~= "visual" then
-        if S.cx >= fromBufCol and S.cx <= toBufCol then
-            local cch = S.cx <= #line and line:sub(S.cx,S.cx) or " "
-            setColor(0x000000, 0x7777bb)
-            gpu.set(nw+S.cx-S.scrollX, row, cch)
-        end
-    end
+    drawLayer(base)
+    drawLayer(tokens)
+    drawLayer(column)
+    drawLayer(top)
 end
 
 local function drawStatusBar(nw, synType)
-    setColor(0x000000, 0xcccccc)
-    gpu.fill(1, S.H, S.W, 1, " ")
     local modeLabel = ({ normal="NORMAL", insert="INSERT",
                          command="COMMAND", visual="VISUAL",
                          search="SEARCH" })[S.mode] or S.mode:upper()
@@ -188,13 +180,26 @@ local function drawStatusBar(nw, synType)
                                 S.filename or "[No Name]",
                                 S.modified and " [+]" or "")
     local right = string.format(" %s  %d:%d ", synType, S.cy, S.cx)
-    gpu.set(1, S.H, left)
-    if #S.message > 0 then
-        local mx = math.floor((S.W-#S.message)/2)+1
-        if mx > #left+1 then gpu.set(mx, S.H, S.message) end
+    local mx = math.floor((S.W-#S.message)/2)+1
+    local key = left .. "\0" .. S.message
+    -- Most keys change only the position: draw just that part, padded to the old width.
+    if key == S.prevStatus then
+        if right == S.prevRight then return end
+        local w = math.max(#right, #S.prevRight)
+        local x = S.W - w + 1
+        if x > #left and (#S.message == 0 or x > mx + #S.message) then
+            setColor(0x000000, 0xcccccc)
+            gpu.set(x, S.H, string.rep(" ", w - #right) .. right)
+            S.prevRight = right
+            return
+        end
     end
+    setColor(0x000000, 0xcccccc)
+    gpu.fill(1, S.H, S.W, 1, " ")
+    gpu.set(1, S.H, left)
+    if #S.message > 0 and mx > #left+1 then gpu.set(mx, S.H, S.message) end
     if S.W-#right+1 > #left then gpu.set(S.W-#right+1, S.H, right) end
-    setColor(0xffffff, 0x000000)
+    S.prevStatus, S.prevRight = key, right
 end
 
 -- -- Main render ---------------------------------------------------------------
@@ -223,6 +228,13 @@ function M.render()
                  or (xChanged and delta ~= 0)
                  or math.abs(S.scrollX - S.prevScrollX) >= tw
 
+    local function rowList(d)
+        local list = {}
+        for row = 1, S.textH do
+            if d[row] then list[#list+1] = row end
+        end
+        return list
+    end
     local function addDirty(d, r)
         if r >= 1 and r <= S.textH then d[r]=true end
     end
@@ -247,15 +259,19 @@ function M.render()
     end
 
     if full then
+        local rows = {}
         for row = 1, S.textH do
-            drawLineNum(row, row+S.scrollY, nw)
-            drawLineContent(row, row+S.scrollY, nw, tw, synType)
+            if row+S.scrollY <= #S.buf then drawLineNum(row, row+S.scrollY, nw) end
+            rows[row] = row
         end
+        drawRows(rows, nw, S.scrollX+1, S.scrollX+tw, synType, true)
 
     elseif delta ~= 0 then
         local abs  = math.abs(delta)
         local down = delta > 0
-        gpu.copy(1, down and 1+abs or 1, S.W, S.textH-abs, 0, down and -abs or abs)
+        -- Relative numbers stay in place: they depend on the screen row, not the line.
+        local x0 = cfg.cfg.relativeNums and nw + 1 or 1
+        gpu.copy(x0, down and 1+abs or 1, S.W-x0+1, S.textH-abs, 0, down and -abs or abs)
         invalidateColorCache()
 
         local dirty = {}
@@ -268,7 +284,7 @@ function M.render()
         markVisDirty(dirty)
 
         if cfg.cfg.relativeNums then
-            redrawGutter(nw, 1, S.textH)
+            shiftGutter(nw, (S.cy - S.scrollY) - (S.prevCy - S.prevScrollY))
         else
             for row = newLo, newHi do
                 local br = row+S.scrollY
@@ -278,9 +294,7 @@ function M.render()
             drawLineNum(S.cy-S.scrollY, S.cy, nw)
         end
 
-        for row = 1, S.textH do
-            if dirty[row] then drawLineContent(row, row+S.scrollY, nw, tw, synType) end
-        end
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
 
     elseif xChanged then
         local deltaX = S.scrollX - S.prevScrollX
@@ -299,17 +313,18 @@ function M.render()
         markVisDirty(dirty)
 
         if cfg.cfg.relativeNums and S.prevCy ~= S.cy then
-            redrawGutter(nw, 1, S.textH)
+            shiftGutter(nw, S.cy - S.prevCy)
         elseif S.prevCy ~= S.cy then
             drawLineNum(S.prevCy-S.scrollY, S.prevCy, nw)
             drawLineNum(S.cy-S.scrollY, S.cy, nw)
         end
 
+        local strip = {}
         for row = 1, S.textH do
-            local bufRow = row+S.scrollY
-            if dirty[row] then drawLineContent(row, bufRow, nw, tw, synType)
-            else drawLineStrip(row, bufRow, nw, stripFrom, stripTo, synType) end
+            if not dirty[row] then strip[#strip+1] = row end
         end
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
+        drawRows(strip, nw, stripFrom, stripTo, synType, false)
 
     else
         local dirty = {}
@@ -319,17 +334,16 @@ function M.render()
         markVisDirty(dirty)
 
         if cfg.cfg.relativeNums and S.prevCy ~= S.cy then
-            redrawGutter(nw, 1, S.textH)
+            shiftGutter(nw, S.cy - S.prevCy)
         elseif S.prevCy ~= S.cy then
             drawLineNum(S.prevCy-S.scrollY, S.prevCy, nw)
             drawLineNum(S.cy-S.scrollY, S.cy, nw)
         end
 
-        for row = 1, S.textH do
-            if dirty[row] then drawLineContent(row, row+S.scrollY, nw, tw, synType) end
-        end
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
     end
 
+    if full or S.mode == "command" or S.mode == "search" then S.prevStatus = nil end
     if S.mode == "command" then
         setColor(0xffffff, 0x000000)
         gpu.fill(1, S.H, S.W, 1, " ")
@@ -353,6 +367,7 @@ function M.render()
     S.prevCy      = S.cy
     S.prevNw      = nw
     S.prevMode    = S.mode
+    S.prevBufLen  = #S.buf
     S.bufDirty    = false
     S.dirtyTo     = 0
 end

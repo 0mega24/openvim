@@ -35,6 +35,9 @@ local function main(args)
         S.message = "openvim  :e <file> open  :q quit  /pat search  Ctrl+[ normal"
     end
 
+    -- The shell's colours, given back at exit: the renderer leaves the GPU in its own.
+    local gpu = require("component").gpu
+    local fg0, bg0 = gpu.getForeground(), gpu.getBackground()
     term.clear()
 
     while S.running do
@@ -98,6 +101,8 @@ local function main(args)
         end
     end
 
+    gpu.setForeground(fg0)
+    gpu.setBackground(bg0)
     term.clear()
     term.setCursor(1, 1)
 end

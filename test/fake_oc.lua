@@ -85,6 +85,8 @@ local gpu = {}
 function gpu.getResolution() spend("getResolution"); return M.W, M.H end
 function gpu.setForeground(c) spend("setForeground"); fg = c end
 function gpu.setBackground(c) spend("setBackground"); bg = c end
+function gpu.getForeground() return fg end
+function gpu.getBackground() return bg end
 function gpu.get(x, y) return chars[y][x] end
 
 function gpu.set(x, y, s, vertical)
