@@ -4,7 +4,7 @@
 -- the delimiter; a quoted field over more than one line is not supported.
 return function(api)
     local SYN = api.colors
-    local RAINBOW = { SYN.keyword, SYN.string, SYN.number, SYN.func, SYN.builtin, SYN.comment }
+    local RAINBOW = { "keyword", "string", "number", "func", "builtin", "comment" } -- read each draw: :colorscheme
 
     -- Fields of line: { s, e } columns of each field (without the delimiter after it).
     local function fields(line, delim)
@@ -147,7 +147,7 @@ return function(api)
         local segs = {}
         for i, f in ipairs(fields(line, delim)) do
             if f[2] >= f[1] then
-                segs[#segs + 1] = { col = f[1], text = line:sub(f[1], f[2]), color = RAINBOW[(i - 1) % #RAINBOW + 1] }
+                segs[#segs + 1] = { col = f[1], text = line:sub(f[1], f[2]), color = SYN[RAINBOW[(i - 1) % #RAINBOW + 1]] }
             end
         end
         return segs, nil

@@ -8,7 +8,8 @@ local S = require("vim.state")
 
 local M = {}
 
-local COLOR = { fg = 0xd4d4d4, bg = 0x000000, title = 0x000000, titleBg = 0xcccccc, sel = 0x1a1a2e }
+local SYN = require("vim.syntax").SYN
+local UI = require("vim.colors").UI
 
 function M.open(v)
     v.top = 1
@@ -66,21 +67,21 @@ end
 -- Draws the page (every frame while it is open: views are short and keys there are rare).
 function M.draw(gpu)
     local v, W, h = S.view, S.W, height()
-    gpu.setBackground(COLOR.bg)
+    gpu.setBackground(UI.bg)
     gpu.fill(1, 1, W, h, " ")
     for row = 1, h do
         local i = v.top + row - 1
         local line = v.lines[i]
         if not line then break end
-        local bg = (i == v.sel) and COLOR.sel or COLOR.bg
-        if bg ~= COLOR.bg then
+        local bg = (i == v.sel) and UI.cursorLineBg or UI.bg
+        if bg ~= UI.bg then
             gpu.setBackground(bg)
             gpu.fill(1, row, W, 1, " ")
         end
         local x = 1
         if type(line) == "string" then line = { { line } } end
         for _, run in ipairs(line) do
-            gpu.setForeground(run[2] or COLOR.fg)
+            gpu.setForeground(run[2] or SYN.normal)
             gpu.setBackground(run[3] or bg)
             gpu.set(x, row, run[1])
             x = x + #run[1]
@@ -88,8 +89,8 @@ function M.draw(gpu)
     end
     local hint = v.sel and "j/k move  Enter pick  q close" or "j/k scroll  q close"
     local where = #v.lines > h and ("  %d-%d/%d"):format(v.top, math.min(#v.lines, v.top + h - 1), #v.lines) or ""
-    gpu.setForeground(COLOR.title)
-    gpu.setBackground(COLOR.titleBg)
+    gpu.setForeground(UI.statusFg)
+    gpu.setBackground(UI.statusBg)
     gpu.fill(1, S.H, W, 1, " ")
     gpu.set(1, S.H, " " .. (v.title or "") .. where)
     gpu.set(math.max(1, W - #hint), S.H, hint)

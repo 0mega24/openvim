@@ -114,6 +114,31 @@ check("openvim --config pastebin:id previews on start; a missing paste is an err
     t.eq(st.message, "pastebin:nope: HTTP 404 https://pastebin.com/raw/nope", "error")
 end)
 
+-- -- Status line and colours (openvim-61v.5) -----------------------------------------
+
+check(":set statusline= formats the status bar; %= splits left and right", function()
+    local st = t.play({ "a", "b", "c" }, [[j:set stl=%f\ %m%y%=%l/%L\ %c<CR>x]])
+    local bar = st.screen[#st.screen]
+    t.eq(bar:match("(check.txt %S+)"), "check.txt [+][text]", "left part")
+    t.eq(bar:match("(%S+ %S+) $"), "2/3 1", "right part")
+end)
+
+check(":colorscheme tier2 uses only the tier 2 palette; unknown names are errors", function()
+    local TIER2 = {}
+    for _, c in ipairs({ 0xffffff, 0xffcc33, 0xcc66cc, 0x6699ff, 0xffff33, 0x33cc33, 0xff6699, 0x333333,
+        0xcccccc, 0x336699, 0x9933cc, 0x333399, 0x663300, 0x336600, 0xff3333, 0x000000 }) do
+        TIER2[("%x"):format(c)] = true
+    end
+    local st = t.play({ "local x = 1 -- y", "b" }, ":colo tier2<CR>vj", "c.lua")
+    for f, b in st.colors:gmatch("%d+:(%x+)/(%x+)") do
+        t.eq(TIER2[f] and TIER2[b], true, "colour " .. f .. "/" .. b)
+    end
+    st = t.play({ "a" }, ":colorscheme nope<CR>")
+    t.eq(st.message, "E185: Cannot find color scheme 'nope'", "error")
+    st = t.play({ "a" }, ":colo<CR>")
+    t.eq(st.message, "default", "current name")
+end)
+
 -- -- Plugins (openvim-flo.1) ---------------------------------------------------------
 
 check("a plugin in /home/.vim/plugin adds an ex command", function()

@@ -232,6 +232,8 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 | `:set scrolloff={n}` / `:set so={n}` | Lines to keep above/below cursor |
 | `:set timeoutlen={n}` / `:set tm={n}` | Milliseconds to wait for the rest of a mapping |
 | `:set filetype={ft}` / `:set ft={ft}` | Set the file type (`lua`, `json`, `csv`, `markdown`, `text`) |
+| `:set statusline={fmt}` / `:set stl={fmt}` | Your own status bar (see Status Bar) |
+| `:colorscheme {name}` / `:colo {name}` | Colours: `default`, or `tier2` (only the 16 colours of a tier 2 GPU) |
 | `:set {option}!` / `:set {option}?` | Toggle / show an option |
 | `:set` | List every setting |
 
@@ -339,7 +341,11 @@ Loaded the first time a file of the type opens (by extension, or `:set ft=`).
  ╰─ mode ─╯ ╰─ filename ─╯  ╰─ syntax ─╯  ╰─ line:col ─╯
 ```
 
-`[+]` appears when there are unsaved changes.
+`[+]` appears when there are unsaved changes. Errors show in red.
+
+`:set statusline={fmt}` replaces it. Items: `%f` file, `%m` `[+]`, `%y` `[type]`, `%M` mode,
+`%l` line, `%c` column, `%L` lines, `%p` percent, `%%` a `%`; `%=` splits the left and right
+parts. Write a space as `\ `: `:set stl=%M\ %f%m%=%l/%L\ %p%%`.
 
 ---
 

@@ -5,8 +5,7 @@ local cfg = require("vim.config")
 
 local M = {}
 
-local HEAD = 0x569cd6 -- section titles
-local KEY = 0xdcdcaa  -- key column
+local SYN = require("vim.syntax").SYN
 
 -- Built-in keys, by section: { keys, what they do }. README.md has the full tables.
 local KEYS = {
@@ -50,7 +49,7 @@ local function pad(s, n) return s .. string.rep(" ", math.max(1, n - #s)) end
 
 local function section(lines, title)
     if #lines > 0 then lines[#lines + 1] = "" end
-    lines[#lines + 1] = { { title, HEAD } }
+    lines[#lines + 1] = { { title, SYN.keyword } }
 end
 
 local function mappingLines(lines)
@@ -64,7 +63,7 @@ local function mappingLines(lines)
         for _, lhs in ipairs(names) do
             local e = S.maps[mode][lhs]
             local rhs = e.fn and ("(" .. (e.desc or "plugin") .. ")") or table.concat(e.rhs)
-            lines[#lines + 1] = { { "  " .. mode .. " " }, { pad(lhs, 14), KEY },
+            lines[#lines + 1] = { { "  " .. mode .. " " }, { pad(lhs, 14), SYN.func },
                 { (e.noremap and "* " or "  ") .. rhs .. (e.ft and ("  [" .. e.ft .. "]") or "") } }
             any = true
         end
@@ -77,7 +76,7 @@ local function settingLines(lines)
     for k in pairs(cfg.cfg) do names[#names + 1] = k end
     table.sort(names)
     for _, k in ipairs(names) do
-        lines[#lines + 1] = { { "  " }, { pad(k, 14), KEY }, { tostring(cfg.cfg[k]) } }
+        lines[#lines + 1] = { { "  " }, { pad(k, 14), SYN.func }, { tostring(cfg.cfg[k]) } }
     end
     lines[#lines + 1] = "  :set {name}={value} changes one (also the Vim names: nu rnu cul hls tm ts...)"
 end
@@ -88,7 +87,7 @@ local function commandLines(lines)
     table.sort(names)
     for _, name in ipairs(names) do
         local c = S.userCommands[name]
-        lines[#lines + 1] = { { "  " }, { pad(":" .. name, 16), KEY }, { c.desc or "" } }
+        lines[#lines + 1] = { { "  " }, { pad(":" .. name, 16), SYN.func }, { c.desc or "" } }
     end
 end
 
@@ -97,7 +96,7 @@ function M.keys()
     local lines = {}
     for _, sec in ipairs(KEYS) do
         section(lines, sec[1])
-        for _, k in ipairs(sec[2]) do lines[#lines + 1] = { { "  " }, { pad(k[1], 32), KEY }, { k[2] } } end
+        for _, k in ipairs(sec[2]) do lines[#lines + 1] = { { "  " }, { pad(k[1], 32), SYN.func }, { k[2] } } end
     end
     section(lines, "Mappings (leader: " .. (S.leader == " " and "space" or S.leader) .. ")")
     mappingLines(lines)

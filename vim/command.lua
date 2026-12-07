@@ -253,9 +253,10 @@ local OPTIONS = {
     timeoutlen = { "timeoutLen" }, tm = { "timeoutLen" },
     scrolloff = { "scrollOff" }, so = { "scrollOff" },
     syntax = { "syntax" }, syn = { "syntax" }, filetype = { "syntax" }, ft = { "syntax" },
+    statusline = { "statusLine" }, stl = { "statusLine" },
 }
 -- Kinds of value for the fields that start as nil.
-local STRINGS = { syntax = true }
+local STRINGS = { syntax = true, statusLine = true }
 
 local function afterSyntax()
     syn.markBufDirty(1)
@@ -303,7 +304,8 @@ end
 function M.set(args)
     local cfg = require("vim.config")
     if args == "" or args == "all" then return require("vim.help").settings() end
-    for item in args:gmatch("%S+") do setOne(item, cfg) end
+    -- "\ " is a space inside a value (Vim's rule), as in :set stl=%f\ %m
+    for item in args:gsub("\\ ", "\0"):gmatch("%S+") do setOne(item:gsub("\0", " "), cfg) end
 end
 
 -- -- Ex command execution ------------------------------------------------------
@@ -320,6 +322,7 @@ end
 -- :source {file} runs a vimrc; :source pastebin:{id} shows the paste first, y applies it.
 function M.source(arg)
     local cfg = require("vim.config")
+    local UI = require("vim.colors").UI
     local id = arg:match("^pastebin:(%w+)$")
     if not id then return cfg.loadVimrc(arg) end
     local ok, text = pcall(fetchPaste, id)
@@ -327,7 +330,7 @@ function M.source(arg)
         S.message, S.messageErr = arg .. ": " .. tostring(text), true
         return
     end
-    local lines = { { { "y apply   n or q cancel", 0x000000, 0xccaa00 } }, "" }
+    local lines = { { { "y apply   n or q cancel", UI.foundFg, UI.foundBg } }, "" }
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = (line:gsub("\r$", "")) end
     local view = require("vim.view")
     view.open({ title = arg, lines = lines, onKey = function(tok)
@@ -403,6 +406,14 @@ function M.execCommand(cmd)
         M.source(cmd:match("%s+(.+)$"))
     elseif cmd == "noh" or cmd == "nohlsearch" then
         S.hlHidden = true
+    elseif cmd:match("^colo%a*$") or cmd:match("^colo%a*%s") then
+        local colors = require("vim.colors")
+        local name = cmd:match("%s+(%S+)")
+        if not name then S.message = colors.name; return end
+        colors.apply(name)
+        S.mlCache = {}
+        syn.markBufDirty(1)
+        redraw()
     elseif cmd == "help" or cmd == "h" then
         require("vim.help").keys()
     elseif cmd == "set" or cmd:match("^set%s") then

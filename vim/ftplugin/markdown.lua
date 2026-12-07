@@ -50,7 +50,7 @@ return function(api)
         return out
     end
 
-    local LEVEL = { SYN.keyword, SYN.func, SYN.builtin, SYN.number, SYN.string, SYN.normal }
+    local LEVEL = { "keyword", "func", "builtin", "number", "string", "normal" } -- SYN fields: :colorscheme
 
     api.command("MdOutline", function()
         local hs = headings()
@@ -58,7 +58,7 @@ return function(api)
         local lines, sel = {}, 1
         local cur = api.cursor()
         for i, h in ipairs(hs) do
-            lines[i] = { { string.rep("  ", h[2] - 1) .. h[3], LEVEL[h[2]] } }
+            lines[i] = { { string.rep("  ", h[2] - 1) .. h[3], SYN[LEVEL[h[2]]] } }
             if h[1] <= cur then sel = i end
         end
         api.view({ title = "outline", lines = lines, sel = sel,
@@ -112,9 +112,9 @@ return function(api)
                 elseif hashes then
                     flush()
                     local text = inline(htext)
-                    out[#out + 1] = { { text, LEVEL[math.min(#hashes, 6)] } }
+                    out[#out + 1] = { { text, SYN[LEVEL[math.min(#hashes, 6)]] } }
                     if #hashes <= 2 then
-                        out[#out + 1] = { { string.rep(#hashes == 1 and "=" or "-", #text), LEVEL[#hashes] } }
+                        out[#out + 1] = { { string.rep(#hashes == 1 and "=" or "-", #text), SYN[LEVEL[#hashes]] } }
                     end
                 elseif line:match("^%s*[-*_]%s*[-*_]%s*[-*_][-*_%s]*$") then
                     flush()

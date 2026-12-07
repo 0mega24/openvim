@@ -2,6 +2,7 @@ local S   = require("vim.state")
 local syn = require("vim.syntax")
 local cfg = require("vim.config")
 local motion = require("vim.motion")
+local UI  = require("vim.colors").UI
 
 local gpu  = require("component").gpu
 local term = require("term")
@@ -20,8 +21,8 @@ local function drawLineNum(row, bufRow, nw)
     local isCursor = cfg.cfg.cursorLine and (bufRow == S.cy)
     local rel      = (cfg.cfg.relativeNums and not isCursor) and math.abs(bufRow-S.cy) or bufRow
     setColor(
-        isCursor and 0xffffff or 0x4a4a6a,
-        isCursor and 0x1a1a2e or 0x000000
+        isCursor and UI.gutterCur or UI.gutter,
+        isCursor and UI.cursorLineBg or UI.bg
     )
     gpu.set(1, row, string.format("%"..(nw-1).."d ", rel))
 end
@@ -33,13 +34,13 @@ local function redrawGutter(nw, startRow, endRow)
     for row = startRow, endRow do
         local br = row + S.scrollY
         if br <= #S.buf and row ~= curRow then
-            setColor(0x4a4a6a, 0x000000)
+            setColor(UI.gutter, UI.bg)
             local rel = cfg.cfg.relativeNums and math.abs(br-S.cy) or br
             gpu.set(1, row, string.format(fmt, rel))
         end
     end
     if curRow >= startRow and curRow <= endRow and curRow+S.scrollY <= #S.buf then
-        setColor(0xffffff, 0x1a1a2e)
+        setColor(UI.gutterCur, UI.cursorLineBg)
         gpu.set(1, curRow, string.format(fmt, S.cy))
     end
 end
@@ -126,7 +127,7 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
     local width  = toCol - fromCol + 1
     local scrX   = nw + fromCol - S.scrollX
     local tokenize = syn.tokenizers[synType]
-    local baseFg = tokenize and syn.SYN.normal or 0xffffff
+    local baseFg = tokenize and syn.SYN.normal or UI.text
     local cc     = cfg.cfg.colorColumn
     if not (cc and cc > 0 and cc >= fromCol and cc <= toCol) then cc = nil end
     local visual = S.mode == "visual" and require("vim.visual")
@@ -136,11 +137,11 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
     for _, row in ipairs(rows) do
         local bufRow = row + S.scrollY
         if bufRow > #S.buf then
-            if wide then addCell(base, 0x3a3a6a, 0x000000, 1, row, "~"..string.rep(" ", S.W-1))
-            else addCell(base, 0x3a3a6a, 0x000000, scrX, row, string.rep(" ", width)) end
+            if wide then addCell(base, UI.tilde, UI.bg, 1, row, "~"..string.rep(" ", S.W-1))
+            else addCell(base, UI.tilde, UI.bg, scrX, row, string.rep(" ", width)) end
         else
             local isCursor = cfg.cfg.cursorLine and (bufRow == S.cy)
-            local lineBg   = isCursor and 0x1a1a2e or 0x000000
+            local lineBg   = isCursor and UI.cursorLineBg or UI.bg
             local line     = S.buf[bufRow]
             local raw      = line:sub(fromCol, toCol)
             addCell(base, baseFg, lineBg, scrX, row, raw..string.rep(" ", width-#raw))
@@ -150,12 +151,12 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
             if hl then
                 motion.eachMatch(line, hl, function(s, e)
                     s, e = math.max(s, fromCol), math.min(e, toCol)
-                    if s <= e then addCell(found, 0x000000, 0xccaa00, nw+s-S.scrollX, row, line:sub(s, e)) end
+                    if s <= e then addCell(found, UI.foundFg, UI.foundBg, nw+s-S.scrollX, row, line:sub(s, e)) end
                 end)
             end
             if cc then
                 local cch = cc <= #line and line:sub(cc,cc) or " "
-                addCell(column, isCursor and 0xdddddd or 0x888888, isCursor and 0x2d1030 or 0x1a0020,
+                addCell(column, isCursor and UI.ccFgCur or UI.ccFg, isCursor and UI.ccBgCur or UI.ccBg,
                         nw+cc-S.scrollX, row, cch)
             end
             -- The selection and the cursor cannot share a row's cell: one top layer.
@@ -166,12 +167,12 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
                     if vss <= vse then
                         local sel = line:sub(vss,vse)
                         if sel=="" then sel=" " end
-                        addCell(top, 0xddddff, 0x3333aa, nw+vss-S.scrollX, row, sel)
+                        addCell(top, UI.selFg, UI.selBg, nw+vss-S.scrollX, row, sel)
                     end
                 end
             elseif isCursor and S.cx >= fromCol and S.cx <= toCol then
                 local cch = S.cx <= #line and line:sub(S.cx,S.cx) or " "
-                addCell(top, 0x000000, 0x7777bb, nw+S.cx-S.scrollX, row, cch)
+                addCell(top, UI.cursorFg, UI.cursorBg, nw+S.cx-S.scrollX, row, cch)
             end
         end
     end
@@ -220,6 +221,18 @@ local function recordRows()
     for r = S.textH + 1, #rowText do rowText[r], rowMl[r] = nil, nil end
 end
 
+-- :set statusline: %f file, %m [+], %y [type], %M mode, %l line, %c column, %L lines,
+-- %p percent, %% a %, %= the split between the left and the right part.
+local function statusLine(fmt, modeLabel, synType)
+    local items = {
+        f = S.filename or "[No Name]", m = S.modified and "[+]" or "", y = "[" .. synType .. "]",
+        M = modeLabel, l = S.cy, c = S.cx, L = #S.buf, p = math.floor(S.cy * 100 / #S.buf), ["%"] = "%",
+    }
+    local text = fmt:gsub("%%(.)", function(c) return c == "=" and "\0" or items[c] and tostring(items[c]) end)
+    local left, right = text:match("^(.-)\0(.*)$")
+    return " " .. (left or text) .. " ", right and (" " .. right .. " ") or ""
+end
+
 local function drawStatusBar(nw, synType)
     local modeLabel = ({ normal="NORMAL", insert="INSERT",
                          command="COMMAND", visual="VISUAL",
@@ -234,6 +247,12 @@ local function drawStatusBar(nw, synType)
         if msg == "" and #S.keys > 0 and S.mode ~= "insert" then msg = require("vim.help").hint(S.keys) or "" end
     end
     local right = string.format(" %s%s  %d:%d ", pending ~= "" and (pending .. "  ") or "", synType, S.cy, S.cx)
+    local fmt = cfg.cfg.statusLine
+    if fmt then
+        local sright
+        left, sright = statusLine(fmt, modeLabel, synType)
+        right = (pending ~= "" and (" " .. pending) or "") .. sright
+    end
     -- Centred, or after the left part when that would cover it; cut to fit before the right.
     local mx = math.max(math.floor((S.W-#msg)/2)+1, #left+2)
     if #msg > S.W - #right - mx then msg = msg:sub(1, math.max(0, S.W - #right - mx)) end
@@ -244,19 +263,19 @@ local function drawStatusBar(nw, synType)
         local w = math.max(#right, #S.prevRight)
         local x = S.W - w + 1
         if x > #left and (#msg == 0 or x > mx + #msg) then
-            setColor(0x000000, 0xcccccc)
+            setColor(UI.statusFg, UI.statusBg)
             gpu.set(x, S.H, string.rep(" ", w - #right) .. right)
             S.prevRight = right
             return
         end
     end
-    setColor(0x000000, 0xcccccc)
+    setColor(UI.statusFg, UI.statusBg)
     gpu.fill(1, S.H, S.W, 1, " ")
     gpu.set(1, S.H, left)
     if #msg > 0 then
-        if S.messageErr then setColor(0xffffff, 0xaa0000) end
+        if S.messageErr then setColor(UI.errFg, UI.errBg) end
         gpu.set(mx, S.H, msg)
-        setColor(0x000000, 0xcccccc)
+        setColor(UI.statusFg, UI.statusBg)
     end
     if S.W-#right+1 > #left then gpu.set(S.W-#right+1, S.H, right) end
     S.prevStatus, S.prevRight = key, right
@@ -421,11 +440,11 @@ function M.render()
 
     if full or S.mode == "command" or S.mode == "search" then S.prevStatus = nil end
     if S.mode == "command" then
-        setColor(0xffffff, 0x000000)
+        setColor(UI.cmdFg, UI.cmdBg)
         gpu.fill(1, S.H, S.W, 1, " ")
         gpu.set(1, S.H, ":"..S.cmdline)
     elseif S.mode == "search" then
-        setColor(0xffffff, 0x000000)
+        setColor(UI.cmdFg, UI.cmdBg)
         gpu.fill(1, S.H, S.W, 1, " ")
         gpu.set(1, S.H, S.searchDir..S.cmdline)
     else
