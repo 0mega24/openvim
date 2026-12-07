@@ -150,7 +150,10 @@ function M.buildMlCache(syn)
     for i = start, #S.buf do
         lastI = i
         S.mlCache[i] = ml
-        local _, nextMl = M.tokenizeLua(S.buf[i] or "", ml)
+        -- Only [[ starts a multi-line comment or string and only ]] ends one: a line with
+        -- neither keeps the state, with no need to tokenise it.
+        local line, nextMl = S.buf[i] or "", ml
+        if line:find(ml and "]]" or "[[", 1, true) then nextMl = select(2, M.tokenizeLua(line, ml)) end
         if start > 1 and nextMl == S.mlCache[i+1] then
             ml = nextMl; break
         end

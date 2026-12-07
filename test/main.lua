@@ -110,7 +110,7 @@ local function bench()
         fake.unloadEditor()
         local t0 = os.clock()
         local st, err = harness.play(lines, sc[2], "bench.lua", 160, 50)
-        local cpu = (os.clock() - t0) * 1000
+        local cpu = (os.clock() - t0 - fake.fakeCpu) * 1000 -- the editor's Lua only
         assert(st, sc[1] .. ": " .. tostring(err))
         local calls = 0
         for _, n in pairs(fake.calls) do calls = calls + n end

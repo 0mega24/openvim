@@ -33,7 +33,7 @@ end
 -- Starts a run: screen size, the key events to play, and fresh counters.
 function M.start(w, h, events)
     M.W, M.H = w, h
-    M.calls, M.cost, M.chars = {}, 0, 0
+    M.calls, M.cost, M.chars, M.fakeCpu = {}, 0, 0, 0
     queue, ctrl = events, false
     fg, bg = 0xffffff, 0x000000
     blank(w, h)
@@ -123,6 +123,17 @@ function gpu.copy(x, y, w, h, tx, ty)
         end
     end
     return true
+end
+
+-- Seconds of host CPU the fake GPU itself uses, so the bench can leave them out: drawing the
+-- fake screen is not work the editor does on a real machine.
+for name, f in pairs(gpu) do
+    gpu[name] = function(...)
+        local t0 = os.clock()
+        local a, b = f(...)
+        M.fakeCpu = M.fakeCpu + os.clock() - t0
+        return a, b
+    end
 end
 
 -- Next scripted event as OC's ("key_down", keyboardAddress, char, code); nil stops the editor.
