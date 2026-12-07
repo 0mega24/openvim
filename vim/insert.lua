@@ -85,6 +85,24 @@ local KEYS = {
 
 -- Esc: a count types the text again ("3ia<Esc>"), on new lines for o and O; then back to
 -- normal mode with the cursor on the last typed character.
+-- Block I, A and c (vim/visual.lua): the text typed on the first row goes to the others,
+-- unless the insert left that row. The cursor goes to the block's top left, as in Vim.
+local function repeatOnBlock(b)
+    local first = S.buf[b.row]
+    local added = #first - b.len
+    if added <= 0 then return end
+    local at = b.col or b.len + 1
+    local text = first:sub(at, at + added - 1)
+    for _, r in ipairs(b.rows) do
+        local line = S.buf[r]
+        local col = b.col or #line + 1
+        if b.pad and #line < col - 1 then line = line .. string.rep(" ", col - 1 - #line) end
+        S.buf[r] = line:sub(1, col - 1) .. text .. line:sub(col)
+    end
+    syn.markBufDirty(b.row)
+    S.cx = b.left
+end
+
 local function leave()
     local n, keys = S.insCount, S.insKeys
     S.insCount, S.insKeys = 1, {}
@@ -96,6 +114,9 @@ local function leave()
     S.mode = "normal"
     S.replace = false
     S.cx = math.max(1, S.cx - 1)
+    local b = S.blockIns
+    S.blockIns = nil
+    if b and S.cy == b.row then repeatOnBlock(b) end
     edit.clampCursor()
 end
 

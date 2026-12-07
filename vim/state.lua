@@ -54,6 +54,7 @@ function S.reset()
     S.insKind  = "i"
     S.insKeys  = {}
     S.replace  = false
+    S.blockIns = nil      -- block I/A/c: rows that get the typed text (vim/visual.lua)
 
     -- dot repeat: the last change ({ count, reg, keys }) and the keys of one in progress
     S.lastChange = nil

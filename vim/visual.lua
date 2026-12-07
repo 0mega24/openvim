@@ -54,6 +54,18 @@ local function leave()
     syn.markBufDirty(1)
 end
 
+-- Text typed on the first row of a block (I, A, c) goes to the other rows too when insert
+-- ends (vim/insert.lua). Rows shorter than col-1 get nothing, or spaces first when pad is set
+-- (A); col nil: each row's end ($A).
+local function blockInsert(r1, left, r2, col, pad)
+    local rows = {}
+    for r = r1 + 1, r2 do
+        local len = #S.buf[r]
+        if not col or pad or len >= col - 1 then rows[#rows + 1] = r end
+    end
+    S.blockIns = { row = r1, rows = rows, col = col, len = #S.buf[r1], pad = pad, left = left }
+end
+
 -- Block operators work row by row on columns c1..c2.
 local function blockOp(op, r1, c1, r2, c2)
     local text = {}
@@ -68,7 +80,10 @@ local function blockOp(op, r1, c1, r2, c2)
     S.modified = true
     syn.markBufDirty(r1)
     S.cy, S.cx = r1, c1
-    if op == "c" then normal.startInsert(1, "c") end
+    if op == "c" then
+        blockInsert(r1, c1, r2, c1, false)
+        normal.startInsert(1, "c")
+    end
 end
 
 -- Operator keys in visual mode and what they do: { op, linewise }. X, D, Y, C, S and R
@@ -179,6 +194,19 @@ function M.key(tok)
         return
     end
 
+    if S.vmode == "B" and (k == "I" or k == "A") then
+        local r1, c1, r2, c2 = M.range()
+        local atEnd = k == "A" and S.want == math.huge
+        leave()
+        local col = (k == "I") and c1 or (not atEnd and c2 + 1) or nil
+        S.cy, S.cx = r1, c1 -- the change starts here (the cursor undo goes back to)
+        edit.snapshot()
+        local line = S.buf[r1]
+        if col and #line < col - 1 then S.buf[r1] = line .. string.rep(" ", col - 1 - #line) end
+        S.cx = col or #S.buf[r1] + 1
+        blockInsert(r1, c1, r2, col, k == "A")
+        return normal.startInsert(1, k)
+    end
     if OPS[k] then return operate(k, n) end
     if k == "J" then return join(true) end
     if k == "o" or k == "O" then

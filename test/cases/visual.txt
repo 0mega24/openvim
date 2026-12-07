@@ -61,3 +61,47 @@ keys: <C-v>jld
 == gv reselects
 keys: vl<Esc>gvd
 |abcdef
+
+== block I inserts on every line
+keys: <C-v>jjIab<Esc>
+|one
+|two
+|three
+
+== block I skips lines that do not reach the block
+keys: l<C-v>jjIX<Esc>
+|abc
+|a
+|abc
+
+== block A appends after the block
+keys: <C-v>jlAX<Esc>
+|abcd
+|efgh
+
+== block A pads short lines
+keys: ll<C-v>jjAX<Esc>
+|abcd
+|a
+|abcd
+
+== block $A appends at each line end
+keys: <C-v>j$AX<Esc>
+|ab
+|abcd
+
+== block c changes every line
+keys: l<C-v>jlcX<Esc>
+|abcd
+|efgh
+
+== block c skips lines that do not reach the block
+keys: ll<C-v>jjcX<Esc>
+|abcd
+|a
+|abcd
+
+== block I is one undo step
+keys: <C-v>jIX<Esc>u
+|ab
+|cd

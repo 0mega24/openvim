@@ -174,3 +174,11 @@ visual: V d deletes lines
 visual: V y p
 visual: C-v block d
 visual: gv reselects
+visual: block I inserts on every line
+visual: block I skips lines that do not reach the block
+visual: block A appends after the block
+visual: block A pads short lines
+visual: block $A appends at each line end
+visual: block c changes every line
+visual: block c skips lines that do not reach the block
+visual: block I is one undo step

@@ -139,6 +139,7 @@ Motions and text objects extend the selection; `o` moves to its other end. Then:
 | `>` `<` | Indent / dedent lines (a count shifts more) |
 | `J` / `gJ` | Join the lines |
 | `r{c}` | Replace every selected character with `c` |
+| `I` / `A` (block) | Insert before / append after the block on every line (`$A`: at each line end); `c` on a block also changes every line |
 | `:` | Command line for the selected lines (`:'<,'>`) |
 | `v` `V` `Ctrl+v` | Change the kind of selection (the same key leaves visual mode) |
 
@@ -287,4 +288,4 @@ openvim follows Vim (checked against Neovim by its test suite), but it is not a 
 - No numbered registers (`"0`-`"9`) and no system clipboard
 - Marks do not move when lines are added or deleted above them
 - `.` does not repeat visual-mode changes or `d/pattern`
-- No tag objects (`it`, `at`); in block visual mode `c` inserts on the first line only (no `I`/`A` on every line)
+- No tag objects (`it`, `at`)

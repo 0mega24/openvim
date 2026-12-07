@@ -71,3 +71,55 @@ mode: n
 cursor: 1 1
 mode: n
 |cdef
+
+== block I inserts on every line
+cursor: 1 1
+mode: n
+|abone
+|abtwo
+|abthree
+
+== block I skips lines that do not reach the block
+cursor: 1 2
+mode: n
+|aXbc
+|aX
+|aXbc
+
+== block A appends after the block
+cursor: 1 1
+mode: n
+|abXcd
+|efXgh
+
+== block A pads short lines
+cursor: 1 3
+mode: n
+|abcXd
+|a  X
+|abcXd
+
+== block $A appends at each line end
+cursor: 1 1
+mode: n
+|abX
+|abcdX
+
+== block c changes every line
+cursor: 1 2
+mode: n
+|aXd
+|eXh
+
+== block c skips lines that do not reach the block
+cursor: 1 3
+mode: n
+|abXd
+|a
+|abXd
+
+== block I is one undo step
+cursor: 1 1
+mode: n
+|ab
+|cd
