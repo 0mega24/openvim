@@ -83,6 +83,9 @@ function S.reset()
     S.prevCy      = 0
     S.prevNw      = -1
     S.prevBufLen  = 0
+    S.prevSyn     = nil
+    S.rowText     = {}    -- line each screen row shows (false: past the end), for render
+    S.rowMl       = {}    -- syntax state it was drawn with (false: none)
     S.prevStatus  = nil   -- status line as drawn (mode, file, message), nil: draw it all
     S.prevRight   = ""    -- the position part of it
     S.prevMode    = "normal"

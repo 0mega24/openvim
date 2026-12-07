@@ -138,6 +138,12 @@ local SCREENS = {
     { "substitute", ":%s/end/END/g<CR>" },
     { "delete-undo", "5Gdddddu" },
     { "undo-at-end", "Gkdddduu" },
+    { "open-line", "10Goabc<Esc>" },
+    { "put-lines", "5Gyjjp" },
+    { "comment-open", "5GO--[[<Esc>" },
+    { "comment-close", "5GO--[[<Esc>12GO]]<Esc>" },
+    { "comment-undo", "5GO--[[<Esc>u" },
+    { "delete-count", "4G3dd" },
 }
 
 -- Compares each screen with test/screens/<name>.txt (or writes them all with update=true).

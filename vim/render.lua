@@ -172,6 +172,44 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide)
     drawLayer(top)
 end
 
+-- Lines put or deleted move the lines under them. A row that must show the same line, in
+-- the same syntax state, that row r-d showed (d: lines added) is moved there with one copy
+-- instead of drawn again. Rows the copy fixes are taken out of dirty.
+local function moveRows(dirty, nw, tw, synType)
+    local d = #S.buf - S.prevBufLen
+    if d == 0 or S.mode == "visual" or synType ~= S.prevSyn then return end
+    local H, rowText, rowMl = S.textH, S.rowText, S.rowMl
+    local function same(r)
+        local src, line = r - d, r + S.scrollY
+        return dirty[r] and src >= 1 and src <= H and S.buf[line] ~= nil
+            and rowText[src] == S.buf[line] and rowMl[src] == (S.mlCache[line] or false)
+    end
+    local a = 1
+    while a <= H and not same(a) do a = a + 1 end
+    if a > H then return end
+    local b = a
+    while b < H and same(b + 1) do b = b + 1 end
+    if b == a then return end -- a copy costs about four sets
+    gpu.copy(nw + 1, a - d, tw, b - a + 1, 0, d)
+    for r = a, b do dirty[r] = nil end
+    -- Cursor line rows: the old one moved with the copy, the new one may be in it.
+    local old = S.prevCy - S.scrollY + d
+    if old >= a and old <= b then dirty[old] = true end
+    local cur = S.cy - S.scrollY
+    if cur >= a and cur <= b then dirty[cur] = true end
+end
+
+-- What each screen row shows now, for moveRows in the next frame.
+local function recordRows()
+    local rowText, rowMl = S.rowText, S.rowMl
+    for r = 1, S.textH do
+        local line = r + S.scrollY
+        rowText[r] = S.buf[line] or false
+        rowMl[r] = S.mlCache[line] or false
+    end
+    for r = S.textH + 1, #rowText do rowText[r], rowMl[r] = nil, nil end
+end
+
 local function drawStatusBar(nw, synType)
     local modeLabel = ({ normal="NORMAL", insert="INSERT",
                          command="COMMAND", visual="VISUAL",
@@ -332,6 +370,7 @@ function M.render()
         if S.prevCy ~= S.cy then addDirty(dirty, S.prevCy-S.scrollY) end
         markBufRows(dirty)
         markVisDirty(dirty)
+        moveRows(dirty, nw, tw, synType)
 
         if cfg.cfg.relativeNums and S.prevCy ~= S.cy then
             shiftGutter(nw, S.cy - S.prevCy)
@@ -373,6 +412,8 @@ function M.render()
     S.prevNw      = nw
     S.prevMode    = S.mode
     S.prevBufLen  = #S.buf
+    S.prevSyn     = synType
+    recordRows()
     S.bufDirty    = false
     S.dirtyTo     = 0
 end
