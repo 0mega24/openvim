@@ -8,6 +8,7 @@ M.cfg = {
     colorColumn  = 80,
     tabWidth     = 2,
     scrollOff    = 5,
+    sideScroll   = 0,     -- columns to scroll off the side; 0 = half a screen (Vim), 1 = Neovim
     timeoutLen   = 1000,  -- ms a key that may start a longer mapping waits for the next
     hlSearch     = true,  -- highlight every match of the last search (Neovim's default)
     syntax       = nil,   -- nil = auto-detect, "lua", or "text"

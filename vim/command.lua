@@ -252,6 +252,7 @@ local OPTIONS = {
     tabstop = { "tabWidth" }, ts = { "tabWidth" }, shiftwidth = { "tabWidth" }, sw = { "tabWidth" },
     timeoutlen = { "timeoutLen" }, tm = { "timeoutLen" },
     scrolloff = { "scrollOff" }, so = { "scrollOff" },
+    sidescroll = { "sideScroll", redraw }, ss = { "sideScroll", redraw },
     syntax = { "syntax" }, syn = { "syntax" }, filetype = { "syntax" }, ft = { "syntax" },
     statusline = { "statusLine" }, stl = { "statusLine" },
 }

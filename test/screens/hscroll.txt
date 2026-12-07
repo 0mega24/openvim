@@ -2,8 +2,8 @@
  1:4a4a6a/0
 |   1                                                                            
  1:4a4a6a/0
-|   3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
- 1:ffffff/1a1a2e 6:d4d4d4/1a1a2e 79:0/7777bb 80:0/1a1a2e
+|   3 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx                                
+ 1:ffffff/1a1a2e 6:d4d4d4/1a1a2e 48:0/7777bb 49:0/1a1a2e
 |   1                                                                            
  1:4a4a6a/0
 |   2                                                                            

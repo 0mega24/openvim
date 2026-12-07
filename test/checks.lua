@@ -139,6 +139,21 @@ check(":colorscheme tier2 uses only the tier 2 palette; unknown names are errors
     t.eq(st.message, "default", "current name")
 end)
 
+-- -- Side scroll (openvim-xui.2) -------------------------------------------------------
+
+check("sidescroll=0 (default) jumps half a screen; sidescroll=1 moves one column (Neovim)", function()
+    local long = ("x"):rep(200)
+    local st = t.play({ long }, ("l"):rep(77))
+    t.eq(st.state.scrollX, 0, "on screen: no scroll")
+    local tw = st.state.W - 2 -- a 1-line file has a gutter of 2 columns
+    st = t.play({ long }, ("l"):rep(tw))
+    t.eq(st.state.scrollX, tw + 1 - math.ceil(tw / 2), "cursor in the middle")
+    st = t.play({ long }, ":set ss=1<CR>" .. ("l"):rep(tw))
+    t.eq(st.state.scrollX, 1, "one column")
+    st = t.play({ long }, "$0")
+    t.eq(st.state.scrollX, 0, "back to the start")
+end)
+
 -- -- Plugins (openvim-flo.1) ---------------------------------------------------------
 
 check("a plugin in /home/.vim/plugin adds an ex command", function()

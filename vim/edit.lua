@@ -128,9 +128,14 @@ function M.adjustScroll()
         if S.cy-1 < S.scrollY+so          then S.scrollY = math.max(0, S.cy-1-so)       end
         if S.cy-1 >= S.scrollY+S.textH-so then S.scrollY = math.max(0, S.cy-S.textH+so) end
     end
-    local tw = S.W - nw
-    if S.cx <= S.scrollX    then S.scrollX = math.max(0, S.cx-1) end
-    if S.cx > S.scrollX+tw  then S.scrollX = S.cx-tw              end
+    -- Off the side: sidescroll 0 puts the cursor in the middle (Vim), n moves n columns or
+    -- more (Neovim: 1). A jump redraws the text once per half screen, not once per key.
+    local tw, ss = S.W - nw, cfg.sideScroll
+    if S.cx <= S.scrollX then
+        S.scrollX = math.max(0, ss == 0 and S.cx - math.ceil(tw/2) or math.min(S.cx-1, S.scrollX-ss))
+    elseif S.cx > S.scrollX+tw then
+        S.scrollX = ss == 0 and S.cx - math.ceil(tw/2) or math.max(S.cx-tw, S.scrollX+ss)
+    end
 end
 
 function M.scrollCenter()

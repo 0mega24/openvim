@@ -230,6 +230,7 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 | `:set colorcolumn={n}` | Show a ruler at column n |
 | `:set tabstop={n}` / `:set ts={n}` | Set tab/indent width |
 | `:set scrolloff={n}` / `:set so={n}` | Lines to keep above/below cursor |
+| `:set sidescroll={n}` / `:set ss={n}` | Columns to scroll when the cursor leaves the side: 0 (default, Vim) jumps half a screen, 1 scrolls one column (Neovim) |
 | `:set timeoutlen={n}` / `:set tm={n}` | Milliseconds to wait for the rest of a mapping |
 | `:set filetype={ft}` / `:set ft={ft}` | Set the file type (`lua`, `json`, `csv`, `markdown`, `text`) |
 | `:set statusline={fmt}` / `:set stl={fmt}` | Your own status bar (see Status Bar) |
