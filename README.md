@@ -101,6 +101,7 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `Ctrl+a` `Ctrl+x` | Add / subtract the count to the number at or after the cursor |
 | `.` | Repeat the last change (a count replaces its count) |
 | `u` / `Ctrl+r` | Undo / redo |
+| `Ctrl+l` | Redraw the screen |
 | `ZZ` / `ZQ` | Save and quit / quit without saving |
 
 ### Registers, marks and macros

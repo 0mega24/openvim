@@ -721,6 +721,7 @@ CMDS.U = function()
     syn.markBufDirty(u.row, false)
 end
 CMDS["<C-r>"] = function(n) for _ = 1, n do edit.redo() end end
+CMDS["<C-l>"] = function() S.prevScrollY = -1 end -- the next frame is drawn from scratch
 
 CMDS.m = function(_, _, name)
     if not name:match("^%a$") then return false end
