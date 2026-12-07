@@ -1,3 +1,5 @@
+-- Buffer changes shared by the modes: undo and redo (as diffs), registers, marks, the
+-- cursor limits and scrolling.
 local S = require("vim.state")
 local syn = require("vim.syntax")
 local M = {}

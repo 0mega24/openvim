@@ -1,3 +1,4 @@
+-- Settings (:set changes M.cfg) and loading of vimrc files.
 local S = require("vim.state")
 local M = {}
 

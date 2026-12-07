@@ -1,3 +1,5 @@
+-- Draws the frame: only what changed since the last one, in colour layers, with gpu.copy for
+-- scrolls (docs/architecture.md, Rendering).
 local S = require("vim.state")
 local syn = require("vim.syntax")
 local cfg = require("vim.config")

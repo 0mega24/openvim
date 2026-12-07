@@ -1,3 +1,5 @@
+-- Ex commands (:w, :s, :g, :set, :map, :source, ...): ranges, the command line and the
+-- search line. Plugin commands (capitalized names) run from S.userCommands.
 local S = require("vim.state")
 local syn = require("vim.syntax")
 

@@ -1,3 +1,5 @@
+-- Syntax highlighting: tokenizers by file type (tokenizers[ft]), the file type of a file
+-- name, and the state at the start of each line (S.mlCache).
 local S = require("vim.state")
 local M = {}
 

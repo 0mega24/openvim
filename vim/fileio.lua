@@ -1,3 +1,5 @@
+-- Opening and saving files (:e, :w). Opening loads the file type's plugin and runs the
+-- plugins' open hooks; saving writes a .bak copy first.
 local S = require("vim.state")
 local syn = require("vim.syntax")
 local M = {}

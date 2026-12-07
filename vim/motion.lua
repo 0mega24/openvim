@@ -1,3 +1,5 @@
+-- Motions, text objects and search: each returns a position or a range and does not change
+-- the buffer.
 local S = require("vim.state")
 local M = {}
 
