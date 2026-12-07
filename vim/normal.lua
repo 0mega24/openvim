@@ -602,6 +602,14 @@ function M.searchDone(found)
     S.regOne = true
     M.applyOp(p.op, r1, c1, r2, c2, kind, p.sx)
     S.regOne = false
+    -- For ".": the operator keys, then the pattern as typed and <CR>.
+    if p.op ~= "y" and not S.inDot then
+        local keys = p.keys
+        for ch in S.lastSearch:gmatch(".") do keys[#keys + 1] = ch end
+        keys[#keys + 1] = "<CR>"
+        S.lastChange = { count = p.count, reg = p.reg, keys = keys }
+        if S.mode == "insert" then S.dotKeys = keys end
+    end
 end
 
 -- -- Other commands -------------------------------------------------------------
@@ -807,7 +815,7 @@ CMDS["."] = function(n, hadCount)
     if not c or not c.keys then return false end
     local keys = {}
     if c.reg then keys[1], keys[2] = '"', c.reg end
-    if hadCount then c.count = n end
+    if hadCount and not c.visual then c.count = n end -- a visual change repeats its size
     if c.count then
         for d in tostring(c.count):gmatch("%d") do keys[#keys + 1] = d end
     end
@@ -926,7 +934,8 @@ local function run(cmd, t)
     S.reg = cmd.reg
     local changed = false
     if cmd.op and cmd.search then
-        S.searchOp = { op = cmd.op, reg = cmd.reg, sy = S.cy, sx = S.cx }
+        S.searchOp = { op = cmd.op, reg = cmd.reg, sy = S.cy, sx = S.cx, count = cmd.count,
+            keys = { table.unpack(t, cmd.body) } }
         startSearch(cmd.search)
         return
     elseif cmd.op then

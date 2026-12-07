@@ -142,6 +142,45 @@ local function join(spaces)
     if not spaces then normal.key("J") end
 end
 
+-- . repeats a visual change on as much text from the cursor (Vim's redo_VIsual): as many
+-- lines, a block as wide, as many characters within one line, or over lines the same end
+-- column. It is kept as the keys that select that text, then the operator keys. Keys typed
+-- in insert mode after c are added by vim/input.lua.
+local function recordDot(opKeys)
+    if S.inDot then return end
+    local r1, c1, r2, c2 = M.range()
+    local keys = {}
+    local function add(count, key)
+        if count <= 0 then return end
+        for d in tostring(count):gmatch("%d") do keys[#keys + 1] = d end
+        keys[#keys + 1] = key
+    end
+    if S.vmode == "V" then
+        keys[1] = "V"
+        add(r2 - r1, "j")
+    elseif S.vmode == "B" then
+        keys[1] = "<C-v>"
+        add(r2 - r1, "j")
+        add(c2 - c1, "l")
+    elseif r1 == r2 then
+        keys[1] = "v"
+        add(c2 - c1, "l")
+    else
+        keys[1] = "v"
+        add(r2 - r1, "j")
+        keys[#keys + 1] = "0"
+        add(c2 - 1, "l")
+    end
+    for _, k in ipairs(opKeys) do keys[#keys + 1] = k end
+    S.lastChange = { keys = keys, visual = true }
+    S.dotKeys = nil
+end
+
+-- After a change that started insert mode, the keys typed there belong to it.
+local function dotInsert()
+    if not S.inDot and S.mode == "insert" then S.dotKeys = S.lastChange.keys end
+end
+
 -- Keys collect in S.keys like in normal mode: [count] motion | text object | command.
 function M.key(tok)
     if tok == "<Esc>" then return leave() end
@@ -166,13 +205,16 @@ function M.key(tok)
     if k == "r" then
         if not t[i + 1] then return end
         S.keys = {}
-        if #t[i + 1] == 1 then replaceChars(t[i + 1]) end
+        if #t[i + 1] == 1 then
+            recordDot({ "r", t[i + 1] })
+            replaceChars(t[i + 1])
+        end
         return
     end
     if k == "g" then
         local k2 = t[i + 1]
         if not k2 then return end
-        if k2 == "J" then S.keys = {}; return join(false) end
+        if k2 == "J" then S.keys = {}; recordDot({ "g", "J" }); return join(false) end
         if k2 == "v" then
             S.keys = {}
             local v = S.lastVisual
@@ -195,6 +237,7 @@ function M.key(tok)
     end
 
     if S.vmode == "B" and (k == "I" or k == "A") then
+        recordDot({ k })
         local r1, c1, r2, c2 = M.range()
         local atEnd = k == "A" and S.want == math.huge
         leave()
@@ -205,10 +248,15 @@ function M.key(tok)
         if col and #line < col - 1 then S.buf[r1] = line .. string.rep(" ", col - 1 - #line) end
         S.cx = col or #S.buf[r1] + 1
         blockInsert(r1, c1, r2, col, k == "A")
-        return normal.startInsert(1, k)
+        normal.startInsert(1, k)
+        return dotInsert()
     end
-    if OPS[k] then return operate(k, n) end
-    if k == "J" then return join(true) end
+    if OPS[k] then
+        if OPS[k][1] ~= "y" then recordDot({ k }) end
+        operate(k, n)
+        return dotInsert()
+    end
+    if k == "J" then recordDot({ "J" }); return join(true) end
     if k == "o" or k == "O" then
         S.vx, S.vy, S.cx, S.cy = S.cx, S.cy, S.vx, S.vy
     elseif k == "v" or k == "V" or k == "<C-v>" then

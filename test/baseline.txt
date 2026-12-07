@@ -102,6 +102,7 @@ operator: ~ toggles case
 operator: >> indents
 operator: << dedents
 operator: d on empty buffer
+operator: dot repeats a delete to a search
 paste: paste in insert mode
 paste: paste lines in insert mode keeps their indent
 paste: paste in normal mode goes after the cursor
@@ -204,3 +205,10 @@ visual: block $A appends at each line end
 visual: block c changes every line
 visual: block c skips lines that do not reach the block
 visual: block I is one undo step
+visual: dot repeats a linewise visual delete
+visual: dot repeats a charwise visual delete
+visual: dot repeats a visual change
+visual: dot repeats a block delete
+visual: dot repeats a visual indent
+visual: dot repeats a visual uppercase
+visual: dot repeats a charwise visual delete over lines

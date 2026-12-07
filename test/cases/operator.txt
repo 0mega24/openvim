@@ -186,3 +186,7 @@ keys: <<
 == d on empty buffer
 keys: dd
 |
+
+== dot repeats a delete to a search
+keys: d/c<CR>.
+|abcabcabc

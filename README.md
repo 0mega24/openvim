@@ -99,7 +99,7 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `J` / `gJ` | Join lines with one space / as they are |
 | `p` `P` | Put after / before the cursor (below / above for lines) |
 | `Ctrl+a` `Ctrl+x` | Add / subtract the count to the number at or after the cursor |
-| `.` | Repeat the last change (a count replaces its count) |
+| `.` | Repeat the last change (a count replaces its count); after a visual change, the same change on as much text from the cursor |
 | `u` / `Ctrl+r` | Undo / redo |
 | `Ctrl+l` | Redraw the screen |
 | Paste (Insert key or middle click in Minecraft) | The clipboard text goes in as it is: at the cursor in insert mode, after it in normal mode, into the command line |
@@ -290,5 +290,4 @@ openvim follows Vim (checked against Neovim by its test suite), but it is not a 
 - Patterns are Lua patterns, not Vim regular expressions
 - No split windows, tabs or buffers list
 - No system clipboard
-- `.` does not repeat visual-mode changes or `d/pattern`
 - No tag objects (`it`, `at`)

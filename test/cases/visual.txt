@@ -105,3 +105,41 @@ keys: ll<C-v>jjcX<Esc>
 keys: <C-v>jIX<Esc>u
 |ab
 |cd
+
+== dot repeats a linewise visual delete
+keys: Vjd.
+|1
+|2
+|3
+|4
+|5
+
+== dot repeats a charwise visual delete
+keys: vlld.
+|abcdefgh
+
+== dot repeats a visual change
+keys: vlcX<Esc>w.
+|ab cd ef
+
+== dot repeats a block delete
+keys: <C-v>jld.
+|abcdef
+|ghijkl
+
+== dot repeats a visual indent
+keys: Vj>j.
+|a
+|b
+|c
+
+== dot repeats a visual uppercase
+keys: vlUw.
+|ab cd
+
+== dot repeats a charwise visual delete over lines
+keys: lvjd.
+|abcd
+|efgh
+|ijkl
+|mnop

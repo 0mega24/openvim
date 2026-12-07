@@ -215,3 +215,8 @@ mode: n
 cursor: 1 1
 mode: n
 |
+
+== dot repeats a delete to a search
+cursor: 1 1
+mode: n
+|cabc
