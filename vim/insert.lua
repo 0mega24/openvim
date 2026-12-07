@@ -1,9 +1,9 @@
 -- Insert mode (and replace mode, R). The whole insert is one undo step: the command that
 -- started it took the snapshot.
-local S    = require("vim.state")
+local S = require("vim.state")
 local edit = require("vim.edit")
-local syn  = require("vim.syntax")
-local cfg  = require("vim.config")
+local syn = require("vim.syntax")
+local cfg = require("vim.config")
 
 local M = {}
 
@@ -11,8 +11,12 @@ local function deleteWordBack()
     if S.cx > 1 then
         local line = S.buf[S.cy]
         local i = S.cx - 1
-        while i >= 1 and line:sub(i, i):match("%s") do i = i - 1 end
-        while i >= 1 and not line:sub(i, i):match("%s") do i = i - 1 end
+        while i >= 1 and line:sub(i, i):match("%s") do
+            i = i - 1
+        end
+        while i >= 1 and not line:sub(i, i):match("%s") do
+            i = i - 1
+        end
         S.buf[S.cy] = line:sub(1, i) .. line:sub(S.cx)
         S.cx = i + 1
         S.modified = true
@@ -71,16 +75,29 @@ local KEYS = {
     ["<BS>"] = backspace,
     ["<CR>"] = newline,
     ["<Del>"] = function()
-        if S.cx <= #S.buf[S.cy] then edit.deleteCharAt(S.cy, S.cx)
-        elseif S.cy < #S.buf then edit.joinLines(S.cy) end
+        if S.cx <= #S.buf[S.cy] then
+            edit.deleteCharAt(S.cy, S.cx)
+        elseif S.cy < #S.buf then
+            edit.joinLines(S.cy)
+        end
     end,
     ["<Left>"] = function() S.cx = math.max(1, S.cx - 1) end,
     ["<Right>"] = function() S.cx = math.min(#S.buf[S.cy] + 1, S.cx + 1) end,
-    ["<Up>"] = function() S.cy = math.max(1, S.cy - 1); edit.clampCursor() end,
-    ["<Down>"] = function() S.cy = math.min(#S.buf, S.cy + 1); edit.clampCursor() end,
+    ["<Up>"] = function()
+        S.cy = math.max(1, S.cy - 1)
+        edit.clampCursor()
+    end,
+    ["<Down>"] = function()
+        S.cy = math.min(#S.buf, S.cy + 1)
+        edit.clampCursor()
+    end,
     ["<Home>"] = function() S.cx = 1 end,
     ["<End>"] = function() S.cx = #S.buf[S.cy] + 1 end,
-    ["<Tab>"] = function() for _ = 1, cfg.cfg.tabWidth do typeChar(" ") end end,
+    ["<Tab>"] = function()
+        for _ = 1, cfg.cfg.tabWidth do
+            typeChar(" ")
+        end
+    end,
 }
 
 -- Esc: a count types the text again ("3ia<Esc>"), on new lines for o and O; then back to
@@ -107,9 +124,14 @@ local function leave()
     local n, keys = S.insCount, S.insKeys
     S.insCount, S.insKeys = 1, {}
     for _ = 2, n do
-        if S.insKind == "o" then edit.openLine(true)
-        elseif S.insKind == "O" then edit.openLine(false) end
-        for _, tok in ipairs(keys) do M.key(tok) end
+        if S.insKind == "o" then
+            edit.openLine(true)
+        elseif S.insKind == "O" then
+            edit.openLine(false)
+        end
+        for _, tok in ipairs(keys) do
+            M.key(tok)
+        end
     end
     S.mode = "normal"
     S.replace = false

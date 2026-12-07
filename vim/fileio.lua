@@ -1,12 +1,14 @@
-local S   = require("vim.state")
+local S = require("vim.state")
 local syn = require("vim.syntax")
-local M   = {}
+local M = {}
 
 local function readFile(path)
     local f, err = io.open(path, "r")
     if not f then return nil, err end
     local lines = {}
-    for line in f:lines() do lines[#lines+1] = line end
+    for line in f:lines() do
+        lines[#lines + 1] = line
+    end
     f:close()
     return #lines > 0 and lines or { "" }
 end
@@ -29,21 +31,21 @@ function M.cmdSave(path)
         return false
     end
     require("vim.plugin").fire("save", path)
-    local bak     = path..".bak"
+    local bak = path .. ".bak"
     local ok, err = writeFile(bak, S.buf)
     if not ok then
-        S.message = "Error writing backup: "..(err or "?")
+        S.message = "Error writing backup: " .. (err or "?")
         return false
     end
     ok, err = writeFile(path, S.buf)
     if ok then
         os.remove(bak)
         S.filename = path
-        S.modified  = false
-        S.message   = string.format('"%s" %dL written', path, #S.buf)
+        S.modified = false
+        S.message = string.format('"%s" %dL written', path, #S.buf)
         return true
     else
-        S.message = "Error writing: "..(err or "?")
+        S.message = "Error writing: " .. (err or "?")
         return false
     end
 end
@@ -55,22 +57,22 @@ function M.cmdOpen(path)
     end
     local lines, err = readFile(path)
     if not lines then
-        S.buf      = { "" }
+        S.buf = { "" }
         S.filename = path
         S.modified = false
-        S.message  = string.format('"%s" [New File]', path)
+        S.message = string.format('"%s" [New File]', path)
     else
-        S.buf      = lines
+        S.buf = lines
         S.filename = path
         S.modified = false
         S.cx, S.cy, S.scrollX, S.scrollY = 1, 1, 0, 0
-        S.message  = string.format('"%s" %dL', path, #S.buf)
+        S.message = string.format('"%s" %dL', path, #S.buf)
     end
     S.undoStack = {}
-    S.uLine     = nil
+    S.uLine = nil
     S.redoStack = {}
-    S.undoBase  = nil
-    S.mlCache   = {}
+    S.undoBase = nil
+    S.mlCache = {}
     syn.markBufDirty()
     local plugin = require("vim.plugin")
     plugin.loadFiletype(syn.detectSyntax())

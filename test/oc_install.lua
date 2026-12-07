@@ -28,5 +28,9 @@ assert(n > 0, "no file list found in install.lua")
 -- Like install.lua's fresh install: seed the config, but never overwrite one that exists.
 local vimrc = drive .. "/home/.vimrc"
 local f = io.open(vimrc)
-if f then f:close() else write(vimrc, read("vimrc.template")) end
+if f then
+    f:close()
+else
+    write(vimrc, read("vimrc.template"))
+end
 print(("installed %d files to %s"):format(n, drive))

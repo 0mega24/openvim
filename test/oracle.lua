@@ -19,7 +19,9 @@ local function play(case)
     vim.fn.writefile(case.lines, path)
     vim.cmd("edit! " .. vim.fn.fnameescape(path))
     local buf = api.nvim_get_current_buf()
-    for reg in ('"0123456789-abcdefghijklmnopqrstuvwxyz'):gmatch(".") do vim.fn.setreg(reg, {}) end
+    for reg in ('"0123456789-abcdefghijklmnopqrstuvwxyz'):gmatch(".") do
+        vim.fn.setreg(reg, {})
+    end
     api.nvim_win_set_cursor(0, { 1, 0 })
 
     -- The snapshot runs as the last key (<Cmd> keeps the mode), so a case may end in insert,
@@ -33,7 +35,9 @@ local function play(case)
     -- <Paste>a<CR>b</Paste> is a paste from the clipboard: Neovim's own paste (vim.paste).
     local keys = case.keys:gsub("<Paste>(.-)</Paste>", function(text)
         local lines = {}
-        for line in (text:gsub("<CR>", "\n") .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = ("%q"):format(line) end
+        for line in (text:gsub("<CR>", "\n") .. "\n"):gmatch("(.-)\n") do
+            lines[#lines + 1] = ("%q"):format(line)
+        end
         return "<Cmd>lua vim.paste({" .. table.concat(lines, ",") .. "}, -1)<CR>"
     end) .. "<Cmd>lua snap()<CR>"
     api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, true, true), "xt", false) -- do_lt: see 0002
@@ -46,7 +50,9 @@ end
 
 for _, path in ipairs(_G.arg) do
     local out = {}
-    for _, case in ipairs(cases.read(path)) do out[#out + 1] = play(case) end
+    for _, case in ipairs(cases.read(path)) do
+        out[#out + 1] = play(case)
+    end
     local target = path:gsub("test/cases/", "test/expected/")
     local f = assert(io.open(target, "w"))
     f:write(table.concat(out, "\n\n"), "\n")

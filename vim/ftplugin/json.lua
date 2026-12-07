@@ -164,8 +164,14 @@ return function(api)
                 local j = i + 1
                 while true do
                     local k = line:find('["\\]', j)
-                    if not k then e = #line; break end
-                    if line:sub(k, k) == '"' then e = k; break end
+                    if not k then
+                        e = #line
+                        break
+                    end
+                    if line:sub(k, k) == '"' then
+                        e = k
+                        break
+                    end
                     j = k + 2
                 end
                 color = line:find("^%s*:", e + 1) and SYN.keyword or SYN.string

@@ -15,8 +15,12 @@ return function(api)
                 local j = i + 1
                 while true do
                     local q = line:find('"', j, true)
-                    if not q then e = #line; break end
-                    if line:sub(q + 1, q + 1) == '"' then j = q + 2
+                    if not q then
+                        e = #line
+                        break
+                    end
+                    if line:sub(q + 1, q + 1) == '"' then
+                        j = q + 2
                     else
                         e = (line:find(delim, q + 1, true) or #line + 1) - 1
                         break
@@ -36,7 +40,9 @@ return function(api)
         local first, best, most = api.state.buf[1] or "", ",", 0
         for _, d in ipairs({ ",", ";", "\t" }) do
             local n = #fields(first, d)
-            if n > most then best, most = d, n end
+            if n > most then
+                best, most = d, n
+            end
         end
         return best
     end
@@ -46,7 +52,9 @@ return function(api)
 
     local function cells(line)
         local out = {}
-        for _, f in ipairs(fields(line, delim)) do out[#out + 1] = line:sub(f[1], f[2]) end
+        for _, f in ipairs(fields(line, delim)) do
+            out[#out + 1] = line:sub(f[1], f[2])
+        end
         return out
     end
 
@@ -57,7 +65,9 @@ return function(api)
         local rows = {}
         for _, line in ipairs(api.lines(l1, l2)) do
             local c = cells(line)
-            for i, v in ipairs(c) do c[i] = trim(v) end
+            for i, v in ipairs(c) do
+                c[i] = trim(v)
+            end
             rows[#rows + 1] = c
         end
         local out = fn(rows)
@@ -74,11 +84,15 @@ return function(api)
         rewrite(l1, l2, function(rows)
             local width = {}
             for _, r in ipairs(rows) do
-                for i, v in ipairs(r) do width[i] = math.max(width[i] or 0, #v) end
+                for i, v in ipairs(r) do
+                    width[i] = math.max(width[i] or 0, #v)
+                end
             end
             local out = {}
             for n, r in ipairs(rows) do
-                for i = 1, #r - 1 do r[i] = r[i] .. string.rep(" ", width[i] - #r[i]) end
+                for i = 1, #r - 1 do
+                    r[i] = r[i] .. string.rep(" ", width[i] - #r[i])
+                end
                 out[n] = table.concat(r, delim)
             end
             return out
@@ -89,7 +103,9 @@ return function(api)
         l1, l2 = range(l1, l2, hadRange)
         rewrite(l1, l2, function(rows)
             local out = {}
-            for n, r in ipairs(rows) do out[n] = table.concat(r, delim) end
+            for n, r in ipairs(rows) do
+                out[n] = table.concat(r, delim)
+            end
             return out
         end)
     end, "remove the padding of :CsvAlign")
@@ -99,7 +115,9 @@ return function(api)
     api.command("CsvSort", function(args, l1, l2, bang, hadRange)
         local col = tonumber(args)
         if not col then return api.message("usage: :CsvSort {column}", true) end
-        if not hadRange then l1, l2 = 2, #api.state.buf end
+        if not hadRange then
+            l1, l2 = 2, #api.state.buf
+        end
         if l1 > l2 then return end
         local lines = api.lines(l1, l2)
         local keys = {}
@@ -109,7 +127,9 @@ return function(api)
         end
         table.sort(lines, function(a, b)
             local ka, kb = keys[a], keys[b]
-            if type(ka) ~= type(kb) then ka, kb = tostring(ka), tostring(kb) end
+            if type(ka) ~= type(kb) then
+                ka, kb = tostring(ka), tostring(kb)
+            end
             if bang then return ka > kb end
             return ka < kb
         end)
@@ -147,7 +167,11 @@ return function(api)
         local segs = {}
         for i, f in ipairs(fields(line, delim)) do
             if f[2] >= f[1] then
-                segs[#segs + 1] = { col = f[1], text = line:sub(f[1], f[2]), color = SYN[RAINBOW[(i - 1) % #RAINBOW + 1]] }
+                segs[#segs + 1] = {
+                    col = f[1],
+                    text = line:sub(f[1], f[2]),
+                    color = SYN[RAINBOW[(i - 1) % #RAINBOW + 1]],
+                }
             end
         end
         return segs, nil

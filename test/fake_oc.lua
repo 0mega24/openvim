@@ -4,16 +4,58 @@
 local M = {}
 
 -- Tier 3 GPU costs per call and the tier 3 call budget per tick (ocelot-brain GenericGPU).
-M.COSTS = { set = 1/256, copy = 1/64, fill = 1/128, setForeground = 1/128, setBackground = 1/128 }
+M.COSTS = {
+    set = 1 / 256,
+    copy = 1 / 64,
+    fill = 1 / 128,
+    setForeground = 1 / 128,
+    setBackground = 1 / 128,
+}
 M.BUDGET_PER_TICK = 1.5
 M.TICK_MS = 50
 
 -- OC key codes (LWJGL) for the keys openvim checks.
 M.keys = {
-    a=0x1E, b=0x30, c=0x2E, d=0x20, e=0x12, f=0x21, g=0x22, h=0x23, i=0x17, j=0x24, k=0x25, l=0x26,
-    m=0x32, n=0x31, o=0x18, p=0x19, q=0x10, r=0x13, s=0x1F, t=0x14, u=0x16, v=0x2F, w=0x11, x=0x2D,
-    y=0x15, z=0x2C, lbracket=0x1A, enter=0x1C, back=0x0E, tab=0x0F, space=0x39, delete=0xD3,
-    up=0xC8, down=0xD0, left=0xCB, right=0xCD, home=0xC7, ["end"]=0xCF, pageUp=0xC9, pageDown=0xD1,
+    a = 0x1E,
+    b = 0x30,
+    c = 0x2E,
+    d = 0x20,
+    e = 0x12,
+    f = 0x21,
+    g = 0x22,
+    h = 0x23,
+    i = 0x17,
+    j = 0x24,
+    k = 0x25,
+    l = 0x26,
+    m = 0x32,
+    n = 0x31,
+    o = 0x18,
+    p = 0x19,
+    q = 0x10,
+    r = 0x13,
+    s = 0x1F,
+    t = 0x14,
+    u = 0x16,
+    v = 0x2F,
+    w = 0x11,
+    x = 0x2D,
+    y = 0x15,
+    z = 0x2C,
+    lbracket = 0x1A,
+    enter = 0x1C,
+    back = 0x0E,
+    tab = 0x0F,
+    space = 0x39,
+    delete = 0xD3,
+    up = 0xC8,
+    down = 0xD0,
+    left = 0xCB,
+    right = 0xCD,
+    home = 0xC7,
+    ["end"] = 0xCF,
+    pageUp = 0xC9,
+    pageDown = 0xD1,
 }
 
 -- The screen: a character, foreground and background colour per cell.
@@ -25,7 +67,9 @@ local function blank(w, h)
     chars, fgs, bgs = {}, {}, {}
     for y = 1, h do
         local c, f, b = {}, {}, {}
-        for x = 1, w do c[x], f[x], b[x] = " ", fg, bg end
+        for x = 1, w do
+            c[x], f[x], b[x] = " ", fg, bg
+        end
         chars[y], fgs[y], bgs[y] = c, f, b
     end
 end
@@ -45,13 +89,13 @@ local function spend(name)
 end
 
 -- GPU milliseconds the counted calls take on a tier 3 machine.
-function M.gpuMs()
-    return M.cost / M.BUDGET_PER_TICK * M.TICK_MS
-end
+function M.gpuMs() return M.cost / M.BUDGET_PER_TICK * M.TICK_MS end
 
 function M.screen()
     local lines = {}
-    for y = 1, M.H do lines[y] = (table.concat(chars[y]):gsub("%s+$", "")) end
+    for y = 1, M.H do
+        lines[y] = (table.concat(chars[y]):gsub("%s+$", ""))
+    end
     return table.concat(lines, "\n")
 end
 
@@ -82,9 +126,18 @@ end
 
 local gpu = {}
 
-function gpu.getResolution() spend("getResolution"); return M.W, M.H end
-function gpu.setForeground(c) spend("setForeground"); fg = c end
-function gpu.setBackground(c) spend("setBackground"); bg = c end
+function gpu.getResolution()
+    spend("getResolution")
+    return M.W, M.H
+end
+function gpu.setForeground(c)
+    spend("setForeground")
+    fg = c
+end
+function gpu.setBackground(c)
+    spend("setBackground")
+    bg = c
+end
 function gpu.getForeground() return fg end
 function gpu.getBackground() return bg end
 function gpu.get(x, y) return chars[y][x] end
@@ -94,7 +147,11 @@ function gpu.set(x, y, s, vertical)
     for ch in s:gmatch(utf8.charpattern) do
         put(x, y, ch)
         M.chars = M.chars + 1
-        if vertical then y = y + 1 else x = x + 1 end
+        if vertical then
+            y = y + 1
+        else
+            x = x + 1
+        end
     end
     return true
 end
@@ -102,7 +159,9 @@ end
 function gpu.fill(x, y, w, h, ch)
     spend("fill")
     for yy = y, y + h - 1 do
-        for xx = x, x + w - 1 do put(xx, yy, ch) end
+        for xx = x, x + w - 1 do
+            put(xx, yy, ch)
+        end
     end
     M.chars = M.chars + w * h
     return true
@@ -175,7 +234,10 @@ function M.install(root)
     }
     package.loaded.term = {
         pull = nextEvent,
-        clear = function() spend("fill"); blank(M.W, M.H) end,
+        clear = function()
+            spend("fill")
+            blank(M.W, M.H)
+        end,
         setCursor = function() end,
     }
     package.loaded.event = { pull = function() return nextEvent() end }

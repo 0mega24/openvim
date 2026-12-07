@@ -2,7 +2,7 @@
 -- A token is one printable character, or a name: <CR> <BS> <Tab> <Esc> <Del> <Up> <Down>
 -- <Left> <Right> <Home> <End> <PageUp> <PageDown>, or <C-x> for Ctrl+letter.
 -- Macros and dot repeat record tokens and play them back through feed().
-local S        = require("vim.state")
+local S = require("vim.state")
 local keyboard = require("keyboard")
 
 local unicode_ok, unicode = pcall(require, "unicode")
@@ -15,10 +15,18 @@ local function namedKeys()
     if not named then
         local k = keyboard.keys
         named = {
-            [k.enter] = "<CR>", [k.back] = "<BS>", [k.tab] = "<Tab>", [k.delete] = "<Del>",
-            [k.up] = "<Up>", [k.down] = "<Down>", [k.left] = "<Left>", [k.right] = "<Right>",
-            [k.home] = "<Home>", [k["end"]] = "<End>",
-            [k.pageUp] = "<PageUp>", [k.pageDown] = "<PageDown>",
+            [k.enter] = "<CR>",
+            [k.back] = "<BS>",
+            [k.tab] = "<Tab>",
+            [k.delete] = "<Del>",
+            [k.up] = "<Up>",
+            [k.down] = "<Down>",
+            [k.left] = "<Left>",
+            [k.right] = "<Right>",
+            [k.home] = "<Home>",
+            [k["end"]] = "<End>",
+            [k.pageUp] = "<PageUp>",
+            [k.pageDown] = "<PageDown>",
         }
     end
     return named
@@ -96,9 +104,7 @@ local function currentMaps()
     return S.maps[m], m, ft and ft[m]
 end
 
-local function lookup(maps, ftMaps, lhs)
-    return ftMaps and ftMaps[lhs] or maps[lhs]
-end
+local function lookup(maps, ftMaps, lhs) return ftMaps and ftMaps[lhs] or maps[lhs] end
 
 local function longer(maps, lhs)
     for key in pairs(maps) do
@@ -117,7 +123,11 @@ local function expand(entry)
     if S.mapDepth >= MAX_MAP_DEPTH then error("E223: recursive mapping", 0) end
     S.mapDepth = S.mapDepth + 1
     local ok, err
-    if entry.fn then ok, err = pcall(entry.fn) else ok, err = pcall(M.play, entry.rhs, entry.noremap) end
+    if entry.fn then
+        ok, err = pcall(entry.fn)
+    else
+        ok, err = pcall(M.play, entry.rhs, entry.noremap)
+    end
     S.mapDepth = S.mapDepth - 1
     if not ok then error(err, 0) end
 end
@@ -135,7 +145,9 @@ local function resolve(maps, ftMaps, waiting)
         end
         if n == 1 then dispatch(waiting[1]) end
     end
-    for k = used + 1, #waiting do route(waiting[k]) end
+    for k = used + 1, #waiting do
+        route(waiting[k])
+    end
 end
 
 -- Applies mappings to tok. Returns true when the mapping layer took the token.
@@ -175,7 +187,9 @@ function M.feed(tok, noremap)
         local rec = S.macroRec
         rec[#rec + 1] = tok
     end
-    if S.hooks.key and S.replay == 0 and require("vim.plugin").fire("key", tok, S.mode) then return end
+    if S.hooks.key and S.replay == 0 and require("vim.plugin").fire("key", tok, S.mode) then
+        return
+    end
     route(tok, noremap)
 end
 
@@ -184,7 +198,9 @@ end
 function M.play(tokens, noremap)
     S.replay = S.replay + 1
     local ok, err = pcall(function()
-        for _, tok in ipairs(tokens) do M.feed(tok, noremap) end
+        for _, tok in ipairs(tokens) do
+            M.feed(tok, noremap)
+        end
     end)
     S.replay = S.replay - 1
     if not ok then error(err, 0) end
@@ -197,7 +213,9 @@ end
 function M.paste(text)
     local lines = {}
     text = text:gsub("\r\n?", "\n")
-    for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+    for line in (text .. "\n"):gmatch("(.-)\n") do
+        lines[#lines + 1] = line
+    end
     if #lines == 0 then return end
     if S.mode == "command" or S.mode == "search" then
         S.cmdline = S.cmdline .. lines[1]
@@ -219,10 +237,25 @@ end
 
 -- Key names in notation, in any case, and the token each one stands for.
 local NAMES = {
-    cr = "<CR>", enter = "<CR>", ["return"] = "<CR>", esc = "<Esc>", bs = "<BS>",
-    tab = "<Tab>", del = "<Del>", up = "<Up>", down = "<Down>", left = "<Left>",
-    right = "<Right>", home = "<Home>", ["end"] = "<End>", pageup = "<PageUp>",
-    pagedown = "<PageDown>", space = " ", lt = "<", bar = "|", bslash = "\\",
+    cr = "<CR>",
+    enter = "<CR>",
+    ["return"] = "<CR>",
+    esc = "<Esc>",
+    bs = "<BS>",
+    tab = "<Tab>",
+    del = "<Del>",
+    up = "<Up>",
+    down = "<Down>",
+    left = "<Left>",
+    right = "<Right>",
+    home = "<Home>",
+    ["end"] = "<End>",
+    pageup = "<PageUp>",
+    pagedown = "<PageDown>",
+    space = " ",
+    lt = "<",
+    bar = "|",
+    bslash = "\\",
 }
 
 -- Splits key notation ("dw", "ifoo<Esc>", "<leader>w", "<c-d>") into tokens, for
@@ -239,7 +272,9 @@ function M.parse(s)
             out[#out + 1] = "<C-" .. lower:sub(3) .. ">"
             i = stop
         elseif lower == "leader" then
-            for k = 1, #S.leader do out[#out + 1] = S.leader:sub(k, k) end
+            for k = 1, #S.leader do
+                out[#out + 1] = S.leader:sub(k, k)
+            end
             i = stop
         else
             out[#out + 1] = s:sub(i, i)

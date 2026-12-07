@@ -1,5 +1,5 @@
-local S        = require("vim.state")
-local syn      = require("vim.syntax")
+local S = require("vim.state")
+local syn = require("vim.syntax")
 
 local M = {}
 
@@ -71,11 +71,15 @@ local function substitute(r1, r2, rest)
     while i <= #rest do
         local ch = rest:sub(i, i)
         if ch == "\\" and i < #rest then
-            cur[#cur + 1] = rest:sub(i + 1, i + 1); i = i + 2
+            cur[#cur + 1] = rest:sub(i + 1, i + 1)
+            i = i + 2
         elseif ch == delim then
-            parts[#parts + 1] = table.concat(cur); cur = {}; i = i + 1
+            parts[#parts + 1] = table.concat(cur)
+            cur = {}
+            i = i + 1
         else
-            cur[#cur + 1] = ch; i = i + 1
+            cur[#cur + 1] = ch
+            i = i + 1
         end
     end
     if #cur > 0 then parts[#parts + 1] = table.concat(cur) end
@@ -102,11 +106,10 @@ end
 local RANGED = {}
 
 local function linewise(op)
-    return function(r1, r2)
-        require("vim.normal").applyOp(op, r1, 1, r2, #S.buf[r2], "line")
-    end
+    return function(r1, r2) require("vim.normal").applyOp(op, r1, 1, r2, #S.buf[r2], "line") end
 end
-RANGED.d, RANGED.de, RANGED.del, RANGED.delete = linewise("d"), linewise("d"), linewise("d"), linewise("d")
+RANGED.d, RANGED.de, RANGED.del, RANGED.delete =
+    linewise("d"), linewise("d"), linewise("d"), linewise("d")
 RANGED.y, RANGED.ya, RANGED.yank = linewise("y"), linewise("y"), linewise("y")
 
 RANGED.j = function(r1, r2)
@@ -119,15 +122,23 @@ RANGED.join = RANGED.j
 local function transfer(r1, r2, arg, move)
     local dest = readAddress(arg, 1)
     if not dest or dest < 0 or dest > #S.buf then error("E14: Invalid address", 0) end
-    if move and dest >= r1 and dest < r2 then error("E134: Cannot move a range of lines into itself", 0) end
+    if move and dest >= r1 and dest < r2 then
+        error("E134: Cannot move a range of lines into itself", 0)
+    end
     require("vim.edit").snapshot()
     local lines = {}
-    for r = r1, r2 do lines[#lines + 1] = S.buf[r] end
+    for r = r1, r2 do
+        lines[#lines + 1] = S.buf[r]
+    end
     if move then
-        for _ = r1, r2 do table.remove(S.buf, r1) end
+        for _ = r1, r2 do
+            table.remove(S.buf, r1)
+        end
         if dest >= r2 then dest = dest - #lines end
     end
-    for k, l in ipairs(lines) do table.insert(S.buf, dest + k, l) end
+    for k, l in ipairs(lines) do
+        table.insert(S.buf, dest + k, l)
+    end
     S.cy = dest + #lines
     S.cx = require("vim.edit").firstNonBlank(S.cy)
     S.modified = true
@@ -140,9 +151,12 @@ RANGED.co, RANGED.copy = RANGED.t, RANGED.t
 
 -- :g/pat/cmd runs cmd on each line that matches (:v and :g! on each that does not).
 local function global(r1, r2, arg, hasRange, bang, invert)
-    if not hasRange then r1, r2 = 1, #S.buf end
+    if not hasRange then
+        r1, r2 = 1, #S.buf
+    end
     local delim = arg:sub(1, 1)
-    local pat, cmd = arg:match("^" .. delim:gsub("%p", "%%%0") .. "(.-)" .. delim:gsub("%p", "%%%0") .. "(.*)$")
+    local pat, cmd =
+        arg:match("^" .. delim:gsub("%p", "%%%0") .. "(.-)" .. delim:gsub("%p", "%%%0") .. "(.*)$")
     if not pat then error("E476: Invalid command", 0) end
     if bang then invert = not invert end
     local plain = not pat:match("[%(%)%.%%%+%-%*%?%[%^%$]")
@@ -183,12 +197,21 @@ end
 RANGED.normal = RANGED.norm
 
 RANGED.sor = function(r1, r2, _, hasRange, bang)
-    if not hasRange then r1, r2 = 1, #S.buf end
+    if not hasRange then
+        r1, r2 = 1, #S.buf
+    end
     require("vim.edit").snapshot()
     local lines = {}
-    for r = r1, r2 do lines[#lines + 1] = S.buf[r] end
-    table.sort(lines, function(a, b) if bang then return a > b end return a < b end)
-    for k, l in ipairs(lines) do S.buf[r1 + k - 1] = l end
+    for r = r1, r2 do
+        lines[#lines + 1] = S.buf[r]
+    end
+    table.sort(lines, function(a, b)
+        if bang then return a > b end
+        return a < b
+    end)
+    for k, l in ipairs(lines) do
+        S.buf[r1 + k - 1] = l
+    end
     S.cy, S.cx = r1, 1
     S.modified = true
     syn.markBufDirty(r1)
@@ -202,11 +225,20 @@ RANGED.substitute = RANGED.s
 
 -- :map family: name -> modes and whether the right-hand side is mapped again.
 local MAP_CMDS = {
-    map = { "nv", false }, noremap = { "nv", true }, no = { "nv", true },
-    nmap = { "n", false }, nnoremap = { "n", true }, nn = { "n", true },
-    vmap = { "v", false }, vnoremap = { "v", true }, vn = { "v", true },
-    xmap = { "v", false }, xnoremap = { "v", true },
-    imap = { "i", false }, inoremap = { "i", true }, ino = { "i", true },
+    map = { "nv", false },
+    noremap = { "nv", true },
+    no = { "nv", true },
+    nmap = { "n", false },
+    nnoremap = { "n", true },
+    nn = { "n", true },
+    vmap = { "v", false },
+    vnoremap = { "v", true },
+    vn = { "v", true },
+    xmap = { "v", false },
+    xnoremap = { "v", true },
+    imap = { "i", false },
+    inoremap = { "i", true },
+    ino = { "i", true },
 }
 local UNMAP_CMDS = { unmap = "nv", nunmap = "n", vunmap = "v", xunmap = "v", iunmap = "i" }
 
@@ -218,13 +250,18 @@ local function mapCommand(name, arg)
         if not lhs then return require("vim.help").mappings() end
         local key = table.concat(input.parse(lhs))
         local entry = { rhs = input.parse(rhs), noremap = spec[2], text = lhs .. " " .. rhs }
-        for m in spec[1]:gmatch(".") do S.maps[m][key] = entry end
+        for m in spec[1]:gmatch(".") do
+            S.maps[m][key] = entry
+        end
         return
     end
     local key = table.concat(input.parse(arg:match("^%s*(%S+)") or ""))
     local found = false
     for m in UNMAP_CMDS[name]:gmatch(".") do
-        if S.maps[m][key] then S.maps[m][key] = nil; found = true end
+        if S.maps[m][key] then
+            S.maps[m][key] = nil
+            found = true
+        end
     end
     if not found then S.message = "E31: No such mapping" end
 end
@@ -244,17 +281,32 @@ end
 -- string (name=value). after runs once the value changed.
 local function redraw() S.prevScrollY = -1 end
 local OPTIONS = {
-    number = { "showNumbers", redraw }, nu = { "showNumbers", redraw },
-    relativenumber = { "relativeNums", redraw }, rnu = { "relativeNums", redraw },
-    cursorline = { "cursorLine", redraw }, cul = { "cursorLine", redraw },
-    hlsearch = { "hlSearch", function() S.hlHidden = false end }, hls = { "hlSearch", function() S.hlHidden = false end },
-    colorcolumn = { "colorColumn", redraw }, cc = { "colorColumn", redraw },
-    tabstop = { "tabWidth" }, ts = { "tabWidth" }, shiftwidth = { "tabWidth" }, sw = { "tabWidth" },
-    timeoutlen = { "timeoutLen" }, tm = { "timeoutLen" },
-    scrolloff = { "scrollOff" }, so = { "scrollOff" },
-    sidescroll = { "sideScroll", redraw }, ss = { "sideScroll", redraw },
-    syntax = { "syntax" }, syn = { "syntax" }, filetype = { "syntax" }, ft = { "syntax" },
-    statusline = { "statusLine" }, stl = { "statusLine" },
+    number = { "showNumbers", redraw },
+    nu = { "showNumbers", redraw },
+    relativenumber = { "relativeNums", redraw },
+    rnu = { "relativeNums", redraw },
+    cursorline = { "cursorLine", redraw },
+    cul = { "cursorLine", redraw },
+    hlsearch = { "hlSearch", function() S.hlHidden = false end },
+    hls = { "hlSearch", function() S.hlHidden = false end },
+    colorcolumn = { "colorColumn", redraw },
+    cc = { "colorColumn", redraw },
+    tabstop = { "tabWidth" },
+    ts = { "tabWidth" },
+    shiftwidth = { "tabWidth" },
+    sw = { "tabWidth" },
+    timeoutlen = { "timeoutLen" },
+    tm = { "timeoutLen" },
+    scrolloff = { "scrollOff" },
+    so = { "scrollOff" },
+    sidescroll = { "sideScroll", redraw },
+    ss = { "sideScroll", redraw },
+    syntax = { "syntax" },
+    syn = { "syntax" },
+    filetype = { "syntax" },
+    ft = { "syntax" },
+    statusline = { "statusLine" },
+    stl = { "statusLine" },
 }
 -- Kinds of value for the fields that start as nil.
 local STRINGS = { syntax = true, statusLine = true }
@@ -288,7 +340,11 @@ local function setOne(item, cfg)
     end
     if kind == "boolean" then
         if op == "=" then error("E474: Invalid argument: " .. item, 0) end
-        if op == "!" then cfg.cfg[key] = not old else cfg.cfg[key] = not off end
+        if op == "!" then
+            cfg.cfg[key] = not old
+        else
+            cfg.cfg[key] = not off
+        end
     elseif kind == "number" then
         local n = tonumber(value)
         if op ~= "=" or not n then error("E521: Number required after =: " .. item, 0) end
@@ -297,7 +353,11 @@ local function setOne(item, cfg)
         if op ~= "=" then error("E474: Invalid argument: " .. item, 0) end
         cfg.cfg[key] = value ~= "" and value or nil
     end
-    if key == "syntax" then afterSyntax() elseif spec and spec[2] then spec[2]() end
+    if key == "syntax" then
+        afterSyntax()
+    elseif spec and spec[2] then
+        spec[2]()
+    end
     S.message = name .. "=" .. tostring(cfg.cfg[key])
 end
 
@@ -306,7 +366,9 @@ function M.set(args)
     local cfg = require("vim.config")
     if args == "" or args == "all" then return require("vim.help").settings() end
     -- "\ " is a space inside a value (Vim's rule), as in :set stl=%f\ %m
-    for item in args:gsub("\\ ", "\0"):gmatch("%S+") do setOne(item:gsub("\0", " "), cfg) end
+    for item in args:gsub("\\ ", "\0"):gmatch("%S+") do
+        setOne(item:gsub("\0", " "), cfg)
+    end
 end
 
 -- -- Ex command execution ------------------------------------------------------
@@ -316,7 +378,9 @@ local function fetchPaste(id)
     local ok, internet = pcall(require, "internet")
     if not ok then error("no internet card", 0) end
     local parts = {}
-    for chunk in internet.request("https://pastebin.com/raw/" .. id) do parts[#parts + 1] = chunk end
+    for chunk in internet.request("https://pastebin.com/raw/" .. id) do
+        parts[#parts + 1] = chunk
+    end
     return table.concat(parts)
 end
 
@@ -332,19 +396,25 @@ function M.source(arg)
         return
     end
     local lines = { { { "y apply   n or q cancel", UI.foundFg, UI.foundBg } }, "" }
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = (line:gsub("\r$", "")) end
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        lines[#lines + 1] = (line:gsub("\r$", ""))
+    end
     local view = require("vim.view")
-    view.open({ title = arg, lines = lines, onKey = function(tok)
-        if tok == "y" then
-            view.close()
-            cfg.applyText(text)
-            S.message = arg .. ": applied"
-            return true
-        elseif tok == "n" then
-            view.close()
-            return true
-        end
-    end })
+    view.open({
+        title = arg,
+        lines = lines,
+        onKey = function(tok)
+            if tok == "y" then
+                view.close()
+                cfg.applyText(text)
+                S.message = arg .. ": applied"
+                return true
+            elseif tok == "n" then
+                view.close()
+                return true
+            end
+        end,
+    })
 end
 
 function M.execCommand(cmd)
@@ -355,14 +425,21 @@ function M.execCommand(cmd)
     local r1, r2, rest = readRange(cmd)
     local hasRange = r1 ~= nil
     if hasRange then
-        if r1 > r2 then r1, r2 = r2, r1 end
-        if r1 < 1 or r2 > #S.buf then S.message = "E16: Invalid range"; return end
+        if r1 > r2 then
+            r1, r2 = r2, r1
+        end
+        if r1 < 1 or r2 > #S.buf then
+            S.message = "E16: Invalid range"
+            return
+        end
     else
         r1, r2 = S.cy, S.cy
     end
     rest = rest:match("^%s*(.-)$")
     if rest == "" then -- :N goes to line N
-        if hasRange then S.cy, S.cx = r2, require("vim.edit").firstNonBlank(r2) end
+        if hasRange then
+            S.cy, S.cx = r2, require("vim.edit").firstNonBlank(r2)
+        end
         return
     end
     local shift = rest:match("^[<>]+")
@@ -375,10 +452,16 @@ function M.execCommand(cmd)
     local name, bang, arg = rest:match("^(%a[%w]*)(!?)%s*(.*)$")
     local user = name and name:match("^%u") and S.userCommands[name]
     if user then return user.fn(arg, r1, r2, bang == "!", hasRange) end
-    if name and name:match("^%u") then S.message = "E492: Not an editor command: " .. name; return end
+    if name and name:match("^%u") then
+        S.message = "E492: Not an editor command: " .. name
+        return
+    end
     local f = name and RANGED[name]
     if f then return f(r1, r2, arg, hasRange, bang == "!") end
-    if hasRange then S.message = "E481: No range allowed"; return end
+    if hasRange then
+        S.message = "E481: No range allowed"
+        return
+    end
     if name and (MAP_CMDS[name] or UNMAP_CMDS[name]) then return mapCommand(name, arg) end
     if name == "lua" then return luaCommand(arg) end
     local leader = rest:match("^let%s+mapleader%s*=%s*[\"'](.-)[\"']$")
@@ -393,16 +476,23 @@ function M.execCommand(cmd)
     elseif cmd:match("^w%s") then
         fio.cmdSave(cmd:match("^w%s+(.+)"))
     elseif cmd == "q" then
-        if S.modified then S.message="Unsaved changes -- use :q! to force quit"
-        else S.running=false end
+        if S.modified then
+            S.message = "Unsaved changes -- use :q! to force quit"
+        else
+            S.running = false
+        end
     elseif cmd == "q!" then
         S.running = false
     elseif cmd == "wq" or cmd == "x" then
-        if fio.cmdSave() then S.running=false end
+        if fio.cmdSave() then S.running = false end
     elseif cmd:match("^e%s") then
         fio.cmdOpen(cmd:match("^e%s+(.+)"))
     elseif cmd == "e" then
-        if S.filename then fio.cmdOpen(S.filename) else S.message="No filename" end
+        if S.filename then
+            fio.cmdOpen(S.filename)
+        else
+            S.message = "No filename"
+        end
     elseif cmd:match("^so%s") or cmd:match("^source%s") then
         M.source(cmd:match("%s+(.+)$"))
     elseif cmd == "noh" or cmd == "nohlsearch" then
@@ -410,7 +500,10 @@ function M.execCommand(cmd)
     elseif cmd:match("^colo%a*$") or cmd:match("^colo%a*%s") then
         local colors = require("vim.colors")
         local name = cmd:match("%s+(%S+)")
-        if not name then S.message = colors.name; return end
+        if not name then
+            S.message = colors.name
+            return
+        end
         colors.apply(name)
         S.mlCache = {}
         syn.markBufDirty(1)
@@ -420,7 +513,7 @@ function M.execCommand(cmd)
     elseif cmd == "set" or cmd:match("^set%s") then
         M.set(cmd:match("^set%s*(.*)$"))
     else
-        S.message = "Unknown command: "..cmd
+        S.message = "Unknown command: " .. cmd
     end
 end
 
@@ -453,7 +546,7 @@ function M.searchKey(tok)
     S.mode, S.cmdline = "normal", ""
     local found = false
     if act == "enter" and pat ~= "" then
-        S.lastSearch    = pat
+        S.lastSearch = pat
         S.lastSearchDir = S.searchDir
         found = require("vim.motion").searchNext(S.searchDir)
     end

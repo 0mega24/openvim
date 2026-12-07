@@ -12,12 +12,12 @@ local function unloadModules()
 end
 unloadModules()
 
-local S      = require("vim.state")
-local cfg    = require("vim.config")
+local S = require("vim.state")
+local cfg = require("vim.config")
 local render = require("vim.render")
-local fio    = require("vim.fileio")
-local input  = require("vim.input")
-local edit   = require("vim.edit")
+local fio = require("vim.fileio")
+local input = require("vim.input")
+local edit = require("vim.edit")
 
 local function main(args)
     -- Reset all state so reopening in the same OC session works correctly.
@@ -41,9 +41,14 @@ local function main(args)
             local v = args[i + 1]
             if a == "--set" then
                 local ok, err = pcall(command.set, v)
-                if not ok then S.message, S.messageErr = tostring(err), true end
-            elseif a == "--config" then config = v
-            else cmds[#cmds + 1] = v end
+                if not ok then
+                    S.message, S.messageErr = tostring(err), true
+                end
+            elseif a == "--config" then
+                config = v
+            else
+                cmds[#cmds + 1] = v
+            end
             i = i + 2
         else
             file = a
@@ -57,7 +62,9 @@ local function main(args)
     end
     for _, c in ipairs(cmds) do
         local ok, err = pcall(command.execCommand, (c:gsub("^:", "")))
-        if not ok then S.message, S.messageErr = tostring(err), true end
+        if not ok then
+            S.message, S.messageErr = tostring(err), true
+        end
     end
     if config then pcall(command.source, config) end
 
@@ -91,7 +98,6 @@ local function main(args)
                 end)
                 if not ok then S.message = tostring(err) end
             end
-
         elseif evType == "openvim_ctl" then
             -- vimctl: set <option> [value] | cmd <ex command>
             local ok, err = pcall(function()
@@ -105,20 +111,20 @@ local function main(args)
                 end
                 edit.clampCursor()
             end)
-            if not ok then S.message, S.messageErr = "vimctl: " .. tostring(err), true end
-
+            if not ok then
+                S.message, S.messageErr = "vimctl: " .. tostring(err), true
+            end
         elseif evType == "clipboard" then
             local ok, err = pcall(function()
                 input.paste(a1)
                 edit.clampCursor()
             end)
             if not ok then S.message = tostring(err) end
-
         elseif evType == "touch" then
             -- a1 = screen x, a2 = screen y, a3 = mouse button (0 = left)
             -- Only move cursor on left-click; right-click is ignored.
             if a3 == 0 then
-                local nw   = cfg.numWidth()
+                local nw = cfg.numWidth()
                 local newY = a2 + S.scrollY
                 local newX = a1 - nw + S.scrollX
 
@@ -137,11 +143,8 @@ local function main(args)
 
                 -- A click in visual mode extends the selection.
                 -- In other modes it just repositions.
-                if S.mode ~= "visual" then
-                    S.message = ""
-                end
+                if S.mode ~= "visual" then S.message = "" end
             end
-
         elseif evType == "scroll" then
             -- a3: +1 scroll up (cursor up), -1 scroll down (cursor down)
             S.cy = math.max(1, math.min(#S.buf, S.cy - a3 * 3))

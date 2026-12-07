@@ -48,15 +48,24 @@ function M.key(tok)
     local v = S.view
     if v.onKey and v.onKey(tok) then return end
     local h = height()
-    if tok == "q" or tok == "<Esc>" then M.close()
-    elseif tok == "j" or tok == "<Down>" then move(v, 1)
-    elseif tok == "k" or tok == "<Up>" then move(v, -1)
-    elseif tok == "<C-d>" then move(v, math.floor(h / 2))
-    elseif tok == "<C-u>" then move(v, -math.floor(h / 2))
-    elseif tok == " " or tok == "<PageDown>" or tok == "<C-f>" then move(v, h)
-    elseif tok == "<PageUp>" or tok == "<C-b>" then move(v, -h)
-    elseif tok == "g" then move(v, -#v.lines)
-    elseif tok == "G" then move(v, #v.lines)
+    if tok == "q" or tok == "<Esc>" then
+        M.close()
+    elseif tok == "j" or tok == "<Down>" then
+        move(v, 1)
+    elseif tok == "k" or tok == "<Up>" then
+        move(v, -1)
+    elseif tok == "<C-d>" then
+        move(v, math.floor(h / 2))
+    elseif tok == "<C-u>" then
+        move(v, -math.floor(h / 2))
+    elseif tok == " " or tok == "<PageDown>" or tok == "<C-f>" then
+        move(v, h)
+    elseif tok == "<PageUp>" or tok == "<C-b>" then
+        move(v, -h)
+    elseif tok == "g" then
+        move(v, -#v.lines)
+    elseif tok == "G" then
+        move(v, #v.lines)
     elseif tok == "<CR>" and v.onEnter and v.sel then
         local sel = v.sel
         M.close()
@@ -88,7 +97,9 @@ function M.draw(gpu)
         end
     end
     local hint = v.sel and "j/k move  Enter pick  q close" or "j/k scroll  q close"
-    local where = #v.lines > h and ("  %d-%d/%d"):format(v.top, math.min(#v.lines, v.top + h - 1), #v.lines) or ""
+    local where = #v.lines > h
+            and ("  %d-%d/%d"):format(v.top, math.min(#v.lines, v.top + h - 1), #v.lines)
+        or ""
     gpu.setForeground(UI.statusFg)
     gpu.setBackground(UI.statusBg)
     gpu.fill(1, S.H, W, 1, " ")

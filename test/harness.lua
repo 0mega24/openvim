@@ -18,7 +18,9 @@ fake.install(".")
 -- The bench sets M.userPlugins = false: it measures the editor without them.
 M.userPlugins = true
 local function hostPath(path)
-    return (path:gsub("^/home/%.vim/", M.userPlugins and "test/home/.vim/" or "test/.run/no-plugins/"))
+    return (
+        path:gsub("^/home/%.vim/", M.userPlugins and "test/home/.vim/" or "test/.run/no-plugins/")
+    )
 end
 io.open = function(path, mode)
     if path == "/home/.vimrc" or path:match("^/etc/vim/") then return nil, "no vimrc in tests" end
@@ -34,10 +36,15 @@ package.loaded.filesystem = {
     list = function(path)
         local p = io.popen("ls '" .. hostPath(path) .. "' 2>/dev/null")
         local names = {}
-        for name in p:lines() do names[#names + 1] = name end
+        for name in p:lines() do
+            names[#names + 1] = name
+        end
         p:close()
         local i = 0
-        return function() i = i + 1; return names[i] end
+        return function()
+            i = i + 1
+            return names[i]
+        end
     end,
 }
 
@@ -73,8 +80,17 @@ function M.play(lines, notation, filename, w, h, args)
     for line in fake.finalScreen:gmatch("[^\n]+") do
         if line:sub(1, 1) == "|" then screen[#screen + 1] = line:sub(2) end
     end
-    return { lines = S.buf, row = S.cy, col = S.cx, mode = MODES[S.mode] or S.mode, message = S.message,
-        state = S, cfg = fake.finalCfg, screen = screen, colors = fake.finalScreen }
+    return {
+        lines = S.buf,
+        row = S.cy,
+        col = S.cx,
+        mode = MODES[S.mode] or S.mode,
+        message = S.message,
+        state = S,
+        cfg = fake.finalCfg,
+        screen = screen,
+        colors = fake.finalScreen,
+    }
 end
 
 return M

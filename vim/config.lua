@@ -2,17 +2,17 @@ local S = require("vim.state")
 local M = {}
 
 M.cfg = {
-    showNumbers  = true,
+    showNumbers = true,
     relativeNums = true,
-    cursorLine   = true,
-    colorColumn  = 80,
-    tabWidth     = 2,
-    scrollOff    = 5,
-    sideScroll   = 0,     -- columns to scroll off the side; 0 = half a screen (Vim), 1 = Neovim
-    timeoutLen   = 1000,  -- ms a key that may start a longer mapping waits for the next
-    hlSearch     = true,  -- highlight every match of the last search (Neovim's default)
-    syntax       = nil,   -- nil = auto-detect, "lua", or "text"
-    statusLine   = nil,   -- nil = the built-in bar; else a format, see README (Status line)
+    cursorLine = true,
+    colorColumn = 80,
+    tabWidth = 2,
+    scrollOff = 5,
+    sideScroll = 0, -- columns to scroll off the side; 0 = half a screen (Vim), 1 = Neovim
+    timeoutLen = 1000, -- ms a key that may start a longer mapping waits for the next
+    hlSearch = true, -- highlight every match of the last search (Neovim's default)
+    syntax = nil, -- nil = auto-detect, "lua", or "text"
+    statusLine = nil, -- nil = the built-in bar; else a format, see README (Status line)
 }
 
 function M.numWidth()
@@ -25,9 +25,7 @@ function M.applyText(text)
     local cmd = require("vim.command") -- late: command requires this module
     for rawline in text:gmatch("[^\r\n]+") do
         local line = rawline:match("^%s*(.-)%s*$")
-        if line ~= "" and not line:match('^"') then
-            pcall(cmd.execCommand, line)
-        end
+        if line ~= "" and not line:match('^"') then pcall(cmd.execCommand, line) end
     end
 end
 

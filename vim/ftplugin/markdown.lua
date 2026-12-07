@@ -11,7 +11,9 @@ return function(api)
     -- indent, marker ("-", "*", "+", "3." or "3)") and the text after it, for a list item.
     local function item(line)
         local indent, marker, rest = line:match("^(%s*)([-*+]) (.*)$")
-        if not marker then indent, marker, rest = line:match("^(%s*)(%d+[.)]) (.*)$") end
+        if not marker then
+            indent, marker, rest = line:match("^(%s*)(%d+[.)]) (.*)$")
+        end
         return indent, marker, rest
     end
 
@@ -41,7 +43,8 @@ return function(api)
     local function headings()
         local out, code = {}, false
         for row, line in ipairs(api.state.buf) do
-            if isFence(line) then code = not code
+            if isFence(line) then
+                code = not code
             elseif not code then
                 local hashes, text = line:match("^(#+)%s+(.-)%s*#*%s*$")
                 if hashes and #hashes <= 6 then out[#out + 1] = { row, #hashes, text } end
@@ -61,8 +64,12 @@ return function(api)
             lines[i] = { { string.rep("  ", h[2] - 1) .. h[3], SYN[LEVEL[h[2]]] } }
             if h[1] <= cur then sel = i end
         end
-        api.view({ title = "outline", lines = lines, sel = sel,
-            onEnter = function(i) api.setCursor(hs[i][1], 1) end })
+        api.view({
+            title = "outline",
+            lines = lines,
+            sel = sel,
+            onEnter = function(i) api.setCursor(hs[i][1], 1) end,
+        })
     end, "headings; Enter jumps to one")
 
     -- -- Preview ----------------------------------------------------------------------------
@@ -114,7 +121,9 @@ return function(api)
                     local text = inline(htext)
                     out[#out + 1] = { { text, SYN[LEVEL[math.min(#hashes, 6)]] } }
                     if #hashes <= 2 then
-                        out[#out + 1] = { { string.rep(#hashes == 1 and "=" or "-", #text), SYN[LEVEL[#hashes]] } }
+                        out[#out + 1] = {
+                            { string.rep(#hashes == 1 and "=" or "-", #text), SYN[LEVEL[#hashes]] },
+                        }
                     end
                 elseif line:match("^%s*[-*_]%s*[-*_]%s*[-*_][-*_%s]*$") then
                     flush()
@@ -122,7 +131,14 @@ return function(api)
                 elseif marker then
                     flush()
                     local mark = marker:match("%d") and (marker .. " ") or (BULLET .. " ")
-                    wrap(inline(rest), width, indent .. mark, indent .. string.rep(" ", #marker + 1), nil, out)
+                    wrap(
+                        inline(rest),
+                        width,
+                        indent .. mark,
+                        indent .. string.rep(" ", #marker + 1),
+                        nil,
+                        out
+                    )
                 elseif quote then
                     flush()
                     wrap(inline(quote), width, "| ", "| ", SYN.comment, out)
@@ -135,22 +151,33 @@ return function(api)
         return out
     end
 
-    api.command("MdPreview", function()
-        api.view({ title = "preview: " .. (api.filename() or "[No Name]"), lines = preview() })
-    end, "the text as it reads")
+    api.command(
+        "MdPreview",
+        function()
+            api.view({ title = "preview: " .. (api.filename() or "[No Name]"), lines = preview() })
+        end,
+        "the text as it reads"
+    )
 
     -- -- Highlighting ---------------------------------------------------------------------
     -- State: "code" inside a ``` fence.
     api.syntax("markdown", function(line, state)
         if isFence(line) then
-            return { { col = 1, text = line, color = SYN.string } }, (state ~= "code") and "code" or nil
+            return { { col = 1, text = line, color = SYN.string } },
+                (state ~= "code") and "code" or nil
         end
         if state == "code" then return { { col = 1, text = line, color = SYN.string } }, state end
-        if line:match("^#+%s") then return { { col = 1, text = line, color = SYN.keyword } }, nil end
-        if line:match("^%s*>") then return { { col = 1, text = line, color = SYN.comment } }, nil end
+        if line:match("^#+%s") then
+            return { { col = 1, text = line, color = SYN.keyword } }, nil
+        end
+        if line:match("^%s*>") then
+            return { { col = 1, text = line, color = SYN.comment } }, nil
+        end
         local segs = {}
         local _, mstop = line:find("^%s*[-*+] ")
-        if not mstop then _, mstop = line:find("^%s*%d+[.)] ") end
+        if not mstop then
+            _, mstop = line:find("^%s*%d+[.)] ")
+        end
         if mstop then segs[1] = { col = 1, text = line:sub(1, mstop), color = SYN.number } end
         local i = (mstop or 0) + 1
         while true do
@@ -158,8 +185,14 @@ return function(api)
             local cs, ce = line:find("`[^`]*`", i)
             local bs, be = line:find("%*%*.-%*%*", i)
             local ls, le = line:find("%[[^%]]*%]%([^%)]*%)", i)
-            for _, c in ipairs({ { cs, ce, SYN.string }, { bs, be, SYN.func }, { ls, le, SYN.builtin } }) do
-                if c[1] and (not s or c[1] < s) then s, e, color = c[1], c[2], c[3] end
+            for _, c in ipairs({
+                { cs, ce, SYN.string },
+                { bs, be, SYN.func },
+                { ls, le, SYN.builtin },
+            }) do
+                if c[1] and (not s or c[1] < s) then
+                    s, e, color = c[1], c[2], c[3]
+                end
             end
             if not s then break end
             segs[#segs + 1] = { col = s, text = line:sub(s, e), color = color }

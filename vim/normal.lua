@@ -3,11 +3,11 @@
 -- An operator (d y c < > g~ gu gU) works on the text that a motion or a text object
 -- covers, with Vim's rules for exclusive, inclusive and linewise motions. Visual mode
 -- uses the same motions, text objects and operators (M.motion, M.textObject, M.applyOp).
-local S      = require("vim.state")
-local edit   = require("vim.edit")
-local syn    = require("vim.syntax")
+local S = require("vim.state")
+local edit = require("vim.edit")
+local syn = require("vim.syntax")
 local motion = require("vim.motion")
-local cfg    = require("vim.config")
+local cfg = require("vim.config")
 
 local M = {}
 
@@ -34,7 +34,10 @@ local function wordEndBack(n, big)
     for _ = 1, n do
         local cls = class(S.buf[r]:sub(c, c), big)
         local function back()
-            if c > 1 then c = c - 1; return true end
+            if c > 1 then
+                c = c - 1
+                return true
+            end
             if r == 1 then return false end
             r = r - 1
             c = math.max(1, #S.buf[r])
@@ -60,7 +63,9 @@ local function wordForward(step, n, op)
         local ry, rx = S.cy, S.cx
         step()
         if S.cy == ry and S.cx == rx then break end
-        if op and i == n and S.cy > ry then S.cy, S.cx = ry, #S.buf[ry] + 1 end
+        if op and i == n and S.cy > ry then
+            S.cy, S.cx = ry, #S.buf[ry] + 1
+        end
     end
     if S.cy == sy and S.cx == sx then return nil end
     return "excl"
@@ -69,7 +74,9 @@ end
 -- Runs a cursor motion n times; fails if it does not move.
 local function repeated(step, n, kind)
     local sy, sx = S.cy, S.cx
-    for _ = 1, n do step() end
+    for _ = 1, n do
+        step()
+    end
     if S.cy == sy and S.cx == sx then return nil end
     return kind
 end
@@ -77,7 +84,10 @@ end
 local function findChar(n, ftype, ch)
     local sx = S.cx
     for _ = 1, n do
-        if not motion.findChar(ftype, ch) then S.cx = sx; return nil end
+        if not motion.findChar(ftype, ch) then
+            S.cx = sx
+            return nil
+        end
     end
     return (ftype == "f" or ftype == "t") and "incl" or "excl"
 end
@@ -95,8 +105,12 @@ local function paragraph(n, dir)
     local r = S.cy
     local last = dir > 0 and #S.buf or 1
     for _ = 1, n do
-        while r ~= last and isBlank(r) do r = r + dir end
-        while r ~= last and not isBlank(r) do r = r + dir end
+        while r ~= last and isBlank(r) do
+            r = r + dir
+        end
+        while r ~= last and not isBlank(r) do
+            r = r + dir
+        end
     end
     if r == S.cy then return nil end
     S.cy = r
@@ -161,9 +175,15 @@ MOTIONS["-"] = function(n)
 end
 MOTIONS["_"] = function(n) return lineMotion(S.cy + n - 1) end
 
-MOTIONS["0"] = function() S.cx = 1; return "excl" end
+MOTIONS["0"] = function()
+    S.cx = 1
+    return "excl"
+end
 MOTIONS["<Home>"] = MOTIONS["0"]
-MOTIONS["^"] = function() S.cx = edit.firstNonBlank(S.cy); return "excl" end
+MOTIONS["^"] = function()
+    S.cx = edit.firstNonBlank(S.cy)
+    return "excl"
+end
 
 MOTIONS["$"] = function(n)
     local row = S.cy + n - 1
@@ -215,10 +235,22 @@ end
 MOTIONS["}"] = function(n) return paragraph(n, 1) end
 MOTIONS["{"] = function(n) return paragraph(n, -1) end
 
-MOTIONS.f = function(n, _, ch) S.lastFt = { ftype = "f", ch = ch }; return findChar(n, "f", ch) end
-MOTIONS.t = function(n, _, ch) S.lastFt = { ftype = "t", ch = ch }; return findChar(n, "t", ch) end
-MOTIONS.F = function(n, _, ch) S.lastFt = { ftype = "F", ch = ch }; return findChar(n, "F", ch) end
-MOTIONS.T = function(n, _, ch) S.lastFt = { ftype = "T", ch = ch }; return findChar(n, "T", ch) end
+MOTIONS.f = function(n, _, ch)
+    S.lastFt = { ftype = "f", ch = ch }
+    return findChar(n, "f", ch)
+end
+MOTIONS.t = function(n, _, ch)
+    S.lastFt = { ftype = "t", ch = ch }
+    return findChar(n, "t", ch)
+end
+MOTIONS.F = function(n, _, ch)
+    S.lastFt = { ftype = "F", ch = ch }
+    return findChar(n, "F", ch)
+end
+MOTIONS.T = function(n, _, ch)
+    S.lastFt = { ftype = "T", ch = ch }
+    return findChar(n, "T", ch)
+end
 MOTIONS[";"] = function(n)
     if not S.lastFt then return nil end
     return findChar(n, S.lastFt.ftype, S.lastFt.ch)
@@ -236,19 +268,26 @@ MOTIONS["%"] = function()
     if not at then return nil end
     S.cx = at
     motion.matchBracket()
-    if S.cx == at and S.cy == sy then S.cx = sx; return nil end
+    if S.cx == at and S.cy == sy then
+        S.cx = sx
+        return nil
+    end
     return "incl"
 end
 
 local function search(found) return found and "excl" or nil end
 MOTIONS.n = function(n)
     local ok = true
-    for _ = 1, n do ok = ok and motion.searchNext(S.lastSearchDir) end
+    for _ = 1, n do
+        ok = ok and motion.searchNext(S.lastSearchDir)
+    end
     return search(ok)
 end
 MOTIONS.N = function(n)
     local ok = true
-    for _ = 1, n do ok = ok and motion.searchNext(S.lastSearchDir == "/" and "?" or "/") end
+    for _ = 1, n do
+        ok = ok and motion.searchNext(S.lastSearchDir == "/" and "?" or "/")
+    end
     return search(ok)
 end
 MOTIONS["*"] = function() return search(motion.searchWord(true)) end
@@ -269,8 +308,17 @@ MOTIONS["'"] = function(_, _, name)
 end
 
 -- Motions that keep the wanted column; every other motion sets it anew.
-local VERTICAL = { j = true, k = true, ["<Down>"] = true, ["<Up>"] = true, G = true, gg = true,
-    H = true, M = true, L = true }
+local VERTICAL = {
+    j = true,
+    k = true,
+    ["<Down>"] = true,
+    ["<Up>"] = true,
+    G = true,
+    gg = true,
+    H = true,
+    M = true,
+    L = true,
+}
 
 -- Runs motion m ({ key, arg }) and returns its kind, or nil when it fails.
 function M.motion(m, n, hadCount, op)
@@ -290,11 +338,15 @@ local function wordObject(around, big, n)
     local function cls(i) return class(line:sub(i, i), big) end
     local function runEnd(i)
         local k = cls(i)
-        while i < #line and cls(i + 1) == k do i = i + 1 end
+        while i < #line and cls(i + 1) == k do
+            i = i + 1
+        end
         return i
     end
     local s = S.cx
-    while s > 1 and cls(s - 1) == cls(S.cx) do s = s - 1 end
+    while s > 1 and cls(s - 1) == cls(S.cx) do
+        s = s - 1
+    end
     local e = runEnd(S.cx)
     if around then
         if cls(S.cx) == 0 then
@@ -302,7 +354,9 @@ local function wordObject(around, big, n)
         elseif e < #line and cls(e + 1) == 0 then
             e = runEnd(e + 1) -- the word and the blanks after it
         else
-            while s > 1 and cls(s - 1) == 0 do s = s - 1 end -- else the blanks before it
+            while s > 1 and cls(s - 1) == 0 do
+                s = s - 1
+            end -- else the blanks before it
         end
     end
     for _ = 2, n do
@@ -328,9 +382,13 @@ local function quoteObject(around, q)
             if not around then return row, a + 1, row, b - 1, "incl" end
             local s, e = a, b
             if line:sub(e + 1, e + 1):match("^%s") then
-                while line:sub(e + 1, e + 1):match("^%s") do e = e + 1 end
+                while line:sub(e + 1, e + 1):match("^%s") do
+                    e = e + 1
+                end
             else
-                while s > 1 and line:sub(s - 1, s - 1):match("%s") do s = s - 1 end
+                while s > 1 and line:sub(s - 1, s - 1):match("%s") do
+                    s = s - 1
+                end
             end
             return row, s, row, e, "incl"
         end
@@ -354,7 +412,10 @@ local function bracketObject(around, open, close, n)
             elseif ch == open then
                 if depth == 0 then
                     found = found + 1
-                    if found == n then orow, ocol = r, c; break end
+                    if found == n then
+                        orow, ocol = r, c
+                        break
+                    end
                 else
                     depth = depth - 1
                 end
@@ -375,7 +436,10 @@ local function bracketObject(around, open, close, n)
             if ch == open then
                 depth = depth + 1
             elseif ch == close then
-                if depth == 0 then crow, ccol = r, c; break end
+                if depth == 0 then
+                    crow, ccol = r, c
+                    break
+                end
                 depth = depth - 1
             end
             c = c + 1
@@ -387,7 +451,9 @@ local function bracketObject(around, open, close, n)
     local r1, c1, r2, c2 = orow, ocol + 1, crow, ccol - 1
     -- An inner block that starts at a line end and ends before a line of only the close
     -- bracket covers whole lines (Vim: "di{" on a block keeps the braces' lines).
-    if c1 > #S.buf[r1] and r1 < r2 then r1, c1 = r1 + 1, 1 end
+    if c1 > #S.buf[r1] and r1 < r2 then
+        r1, c1 = r1 + 1, 1
+    end
     if r2 > r1 and S.buf[r2]:sub(1, c2):match("^%s*$") then
         r2 = r2 - 1
         c2 = #S.buf[r2]
@@ -399,25 +465,39 @@ end
 local function paragraphObject(around)
     local blank = isBlank(S.cy)
     local r1, r2 = S.cy, S.cy
-    while r1 > 1 and isBlank(r1 - 1) == blank do r1 = r1 - 1 end
-    while r2 < #S.buf and isBlank(r2 + 1) == blank do r2 = r2 + 1 end
+    while r1 > 1 and isBlank(r1 - 1) == blank do
+        r1 = r1 - 1
+    end
+    while r2 < #S.buf and isBlank(r2 + 1) == blank do
+        r2 = r2 + 1
+    end
     if around then
         if r2 < #S.buf then
             local other = isBlank(r2 + 1)
             r2 = r2 + 1
-            while r2 < #S.buf and isBlank(r2 + 1) == other do r2 = r2 + 1 end
+            while r2 < #S.buf and isBlank(r2 + 1) == other do
+                r2 = r2 + 1
+            end
         elseif not blank then
-            while r1 > 1 and isBlank(r1 - 1) do r1 = r1 - 1 end
+            while r1 > 1 and isBlank(r1 - 1) do
+                r1 = r1 - 1
+            end
         end
     end
     return r1, 1, r2, #S.buf[r2], "line"
 end
 
 local BRACKETS = {
-    ["("] = { "(", ")" }, [")"] = { "(", ")" }, b = { "(", ")" },
-    ["{"] = { "{", "}" }, ["}"] = { "{", "}" }, B = { "{", "}" },
-    ["["] = { "[", "]" }, ["]"] = { "[", "]" },
-    ["<"] = { "<", ">" }, [">"] = { "<", ">" },
+    ["("] = { "(", ")" },
+    [")"] = { "(", ")" },
+    b = { "(", ")" },
+    ["{"] = { "{", "}" },
+    ["}"] = { "{", "}" },
+    B = { "{", "}" },
+    ["["] = { "[", "]" },
+    ["]"] = { "[", "]" },
+    ["<"] = { "<", ">" },
+    [">"] = { "<", ">" },
 }
 
 -- obj is "i" or "a" and the object key: "iw", "a(", "i\"", ...
@@ -435,7 +515,9 @@ end
 
 local function rows(r1, r2)
     local t = {}
-    for r = r1, r2 do t[#t + 1] = S.buf[r] end
+    for r = r1, r2 do
+        t[#t + 1] = S.buf[r]
+    end
     return t
 end
 
@@ -454,10 +536,12 @@ end
 local function changeCase(text, op)
     if op == "gu" then return text:lower() end
     if op == "gU" then return text:upper() end
-    return (text:gsub("%a", function(ch)
-        local lo = ch:lower()
-        return ch == lo and ch:upper() or lo
-    end))
+    return (
+        text:gsub("%a", function(ch)
+            local lo = ch:lower()
+            return ch == lo and ch:upper() or lo
+        end)
+    )
 end
 
 local function caseRange(r1, c1, r2, c2, op)
@@ -497,18 +581,24 @@ function M.applyOp(op, r1, c1, r2, c2, kind, col)
         shiftRows(r1, r2, op == ">" and 1 or -1)
         S.cy, S.cx = r1, col or edit.firstNonBlank(r1)
     elseif op == "g~" or op == "gu" or op == "gU" then
-        if linewise then c1, c2 = 1, #S.buf[r2] end
+        if linewise then
+            c1, c2 = 1, #S.buf[r2]
+        end
         caseRange(r1, c1, r2, c2, op)
         S.cy, S.cx = r1, linewise and (col or 1) or c1
     elseif linewise then
         edit.setReg(rows(r1, r2), true)
         if op == "c" then
             local indent = S.buf[r1]:match("^%s*")
-            for _ = r1 + 1, r2 do table.remove(S.buf, r1 + 1) end
+            for _ = r1 + 1, r2 do
+                table.remove(S.buf, r1 + 1)
+            end
             S.buf[r1] = indent
             S.cy, S.cx = r1, #indent + 1
         else
-            for _ = r1, r2 do table.remove(S.buf, r1) end
+            for _ = r1, r2 do
+                table.remove(S.buf, r1)
+            end
             if #S.buf == 0 then S.buf[1] = "" end
             S.cy = math.min(r1, #S.buf)
             S.cx = col or edit.firstNonBlank(S.cy)
@@ -529,7 +619,9 @@ end
 -- it; if the start is then at or before the first non-blank, the motion is linewise.
 local function motionRange(sy, sx, ey, ex, kind)
     local r1, c1, r2, c2 = sy, sx, ey, ex
-    if r1 > r2 or (r1 == r2 and c1 > c2) then r1, c1, r2, c2 = r2, c2, r1, c1 end
+    if r1 > r2 or (r1 == r2 and c1 > c2) then
+        r1, c1, r2, c2 = r2, c2, r1, c1
+    end
     if kind == "excl" then
         if c2 == 1 and r2 > r1 then
             r2 = r2 - 1
@@ -548,17 +640,33 @@ end
 local function changeWordEnd(n, big)
     local line = S.buf[S.cy]
     local k = class(line:sub(S.cx, S.cx), big)
-    while S.cx < #line and class(line:sub(S.cx + 1, S.cx + 1), big) == k do S.cx = S.cx + 1 end
+    while S.cx < #line and class(line:sub(S.cx + 1, S.cx + 1), big) == k do
+        S.cx = S.cx + 1
+    end
     for _ = 2, n do
-        if big then motion.WORDEnd() else motion.wordEnd() end
+        if big then
+            motion.WORDEnd()
+        else
+            motion.wordEnd()
+        end
     end
     return "incl"
 end
 
 -- Runs an operator command; returns false when its motion or text object fails.
 -- Deletes with these motions go to register "1 even within one line (Vim, for Vi).
-local REG_ONE = { ["%"] = true, ["("] = true, [")"] = true, ["`"] = true, ["/"] = true,
-    ["?"] = true, n = true, N = true, ["{"] = true, ["}"] = true }
+local REG_ONE = {
+    ["%"] = true,
+    ["("] = true,
+    [")"] = true,
+    ["`"] = true,
+    ["/"] = true,
+    ["?"] = true,
+    n = true,
+    N = true,
+    ["{"] = true,
+    ["}"] = true,
+}
 
 local function runOp(cmd, n, hadCount)
     local op = cmd.op
@@ -596,7 +704,10 @@ function M.searchDone(found)
     S.searchOp = nil
     if not p then return end
     S.reg = p.reg
-    if not found then S.cy, S.cx = p.sy, p.sx; return end
+    if not found then
+        S.cy, S.cx = p.sy, p.sx
+        return
+    end
     local r1, c1, r2, c2, kind = motionRange(p.sy, p.sx, S.cy, S.cx, "excl")
     S.cy, S.cx = p.sy, p.sx
     S.regOne = true
@@ -605,7 +716,9 @@ function M.searchDone(found)
     -- For ".": the operator keys, then the pattern as typed and <CR>.
     if p.op ~= "y" and not S.inDot then
         local keys = p.keys
-        for ch in S.lastSearch:gmatch(".") do keys[#keys + 1] = ch end
+        for ch in S.lastSearch:gmatch(".") do
+            keys[#keys + 1] = ch
+        end
         keys[#keys + 1] = "<CR>"
         S.lastChange = { count = p.count, reg = p.reg, keys = keys }
         if S.mode == "insert" then S.dotKeys = keys end
@@ -631,22 +744,44 @@ CMDS.s = opCmd("c", "l")
 CMDS.S = opCmd("c", nil, true)
 CMDS.Y = opCmd("y", nil, true)
 
-CMDS.i = function(n) edit.snapshot(); M.startInsert(n, "i") end
+CMDS.i = function(n)
+    edit.snapshot()
+    M.startInsert(n, "i")
+end
 CMDS.a = function(n)
     edit.snapshot()
     if #S.buf[S.cy] > 0 then S.cx = S.cx + 1 end
     M.startInsert(n, "a")
 end
-CMDS.A = function(n) edit.snapshot(); S.cx = #S.buf[S.cy] + 1; M.startInsert(n, "A") end
+CMDS.A = function(n)
+    edit.snapshot()
+    S.cx = #S.buf[S.cy] + 1
+    M.startInsert(n, "A")
+end
 CMDS.I = function(n)
     edit.snapshot()
     S.cx = S.buf[S.cy]:find("%S") or #S.buf[S.cy] + 1
     M.startInsert(n, "I")
 end
-CMDS.gI = function(n) edit.snapshot(); S.cx = 1; M.startInsert(n, "I") end
-CMDS.o = function(n) edit.snapshot(); edit.openLine(true); M.startInsert(n, "o") end
-CMDS.O = function(n) edit.snapshot(); edit.openLine(false); M.startInsert(n, "O") end
-CMDS.R = function(n) edit.snapshot(); M.startInsert(n, "R") end
+CMDS.gI = function(n)
+    edit.snapshot()
+    S.cx = 1
+    M.startInsert(n, "I")
+end
+CMDS.o = function(n)
+    edit.snapshot()
+    edit.openLine(true)
+    M.startInsert(n, "o")
+end
+CMDS.O = function(n)
+    edit.snapshot()
+    edit.openLine(false)
+    M.startInsert(n, "O")
+end
+CMDS.R = function(n)
+    edit.snapshot()
+    M.startInsert(n, "R")
+end
 
 CMDS.p = function(n) return edit.put(true, n) end
 CMDS.P = function(n) return edit.put(false, n) end
@@ -708,13 +843,17 @@ local function addNumber(delta)
     local line = S.buf[S.cy]
     local s = S.cx
     if line:sub(s, s):match("%d") then
-        while s > 1 and line:sub(s - 1, s - 1):match("%d") do s = s - 1 end
+        while s > 1 and line:sub(s - 1, s - 1):match("%d") do
+            s = s - 1
+        end
     else
         s = line:find("%d", s)
         if not s then return false end
     end
     local e = s
-    while line:sub(e + 1, e + 1):match("%d") do e = e + 1 end
+    while line:sub(e + 1, e + 1):match("%d") do
+        e = e + 1
+    end
     if s > 1 and line:sub(s - 1, s - 1) == "-" then s = s - 1 end
     edit.snapshot()
     local text = tostring(tonumber(line:sub(s, e)) + delta)
@@ -726,7 +865,11 @@ end
 CMDS["<C-a>"] = function(n) return addNumber(n) end
 CMDS["<C-x>"] = function(n) return addNumber(-n) end
 
-CMDS.u = function(n) for _ = 1, n do edit.undo() end end
+CMDS.u = function(n)
+    for _ = 1, n do
+        edit.undo()
+    end
+end
 -- U undoes the latest changes on the last changed line. It is a change itself, so a second
 -- U undoes the first.
 CMDS.U = function()
@@ -738,7 +881,11 @@ CMDS.U = function()
     S.modified = true
     syn.markBufDirty(u.row, false)
 end
-CMDS["<C-r>"] = function(n) for _ = 1, n do edit.redo() end end
+CMDS["<C-r>"] = function(n)
+    for _ = 1, n do
+        edit.redo()
+    end
+end
 CMDS["<C-l>"] = function() S.prevScrollY = -1 end -- the next frame is drawn from scratch
 
 CMDS.m = function(_, _, name)
@@ -747,9 +894,7 @@ CMDS.m = function(_, _, name)
     S.marks[name] = { S.cy, S.cx }
 end
 
-local function scroll(rowsBy)
-    vertical(math.max(1, math.min(#S.buf, S.cy + rowsBy)))
-end
+local function scroll(rowsBy) vertical(math.max(1, math.min(#S.buf, S.cy + rowsBy))) end
 CMDS["<C-d>"] = function() scroll(math.floor(S.textH / 2)) end
 CMDS["<C-u>"] = function() scroll(-math.floor(S.textH / 2)) end
 CMDS["<C-f>"] = function() scroll(S.textH) end
@@ -758,10 +903,15 @@ CMDS["<PageDown>"] = CMDS["<C-f>"]
 CMDS["<PageUp>"] = CMDS["<C-b>"]
 
 CMDS.z = function(_, _, arg)
-    if arg == "z" then edit.scrollCenter()
-    elseif arg == "t" then edit.scrollTop()
-    elseif arg == "b" then edit.scrollBottom()
-    else return false end
+    if arg == "z" then
+        edit.scrollCenter()
+    elseif arg == "t" then
+        edit.scrollTop()
+    elseif arg == "b" then
+        edit.scrollBottom()
+    else
+        return false
+    end
 end
 CMDS.Z = function(_, _, arg)
     if arg == "Z" then
@@ -778,8 +928,17 @@ CMDS.V = function() require("vim.visual").start("V") end
 CMDS["<C-v>"] = function() require("vim.visual").start("B") end
 CMDS.gv = function() return require("vim.visual").reselect() end
 
-CMDS[":"] = function() S.mode = "command"; S.cmdline = ""; S.message = "" end
-local function startSearch(dir) S.mode = "search"; S.searchDir = dir; S.cmdline = ""; S.message = "" end
+CMDS[":"] = function()
+    S.mode = "command"
+    S.cmdline = ""
+    S.message = ""
+end
+local function startSearch(dir)
+    S.mode = "search"
+    S.searchDir = dir
+    S.cmdline = ""
+    S.message = ""
+end
 CMDS["/"] = function() startSearch("/") end
 CMDS["?"] = function() startSearch("?") end
 
@@ -806,7 +965,9 @@ CMDS["@"] = function(n, _, name)
     S.lastMacro = name
     local input = require("vim.input")
     local keys = input.parse(table.concat(reg.lines, "\n"))
-    for _ = 1, n do input.play(keys) end
+    for _ = 1, n do
+        input.play(keys)
+    end
 end
 
 -- . repeats the last change; a count replaces the count it had.
@@ -814,12 +975,18 @@ CMDS["."] = function(n, hadCount)
     local c = S.lastChange
     if not c or not c.keys then return false end
     local keys = {}
-    if c.reg then keys[1], keys[2] = '"', c.reg end
+    if c.reg then
+        keys[1], keys[2] = '"', c.reg
+    end
     if hadCount and not c.visual then c.count = n end -- a visual change repeats its size
     if c.count then
-        for d in tostring(c.count):gmatch("%d") do keys[#keys + 1] = d end
+        for d in tostring(c.count):gmatch("%d") do
+            keys[#keys + 1] = d
+        end
     end
-    for _, k in ipairs(c.keys) do keys[#keys + 1] = k end
+    for _, k in ipairs(c.keys) do
+        keys[#keys + 1] = k
+    end
     S.inDot = true
     local ok, err = pcall(require("vim.input").play, keys, true) -- keys after mapping
     S.inDot = false
@@ -827,19 +994,56 @@ CMDS["."] = function(n, hadCount)
 end
 
 -- Commands that change the buffer: the last one is what "." repeats.
-local CHANGES = { x = true, ["<Del>"] = true, X = true, D = true, C = true, s = true, S = true,
-    i = true, a = true, A = true, I = true, gI = true, o = true, O = true, R = true,
-    p = true, P = true, J = true, gJ = true, r = true, ["~"] = true,
-    ["<C-a>"] = true, ["<C-x>"] = true }
+local CHANGES = {
+    x = true,
+    ["<Del>"] = true,
+    X = true,
+    D = true,
+    C = true,
+    s = true,
+    S = true,
+    i = true,
+    a = true,
+    A = true,
+    I = true,
+    gI = true,
+    o = true,
+    O = true,
+    R = true,
+    p = true,
+    P = true,
+    J = true,
+    gJ = true,
+    r = true,
+    ["~"] = true,
+    ["<C-a>"] = true,
+    ["<C-x>"] = true,
+}
 
 -- Commands that keep the wanted column.
-local KEEPS_WANT = { ["<C-d>"] = true, ["<C-u>"] = true, ["<C-f>"] = true, ["<C-b>"] = true,
-    ["<PageDown>"] = true, ["<PageUp>"] = true, u = true, ["<C-r>"] = true }
+local KEEPS_WANT = {
+    ["<C-d>"] = true,
+    ["<C-u>"] = true,
+    ["<C-f>"] = true,
+    ["<C-b>"] = true,
+    ["<PageDown>"] = true,
+    ["<PageUp>"] = true,
+    u = true,
+    ["<C-r>"] = true,
+}
 
 -- -- Parser ---------------------------------------------------------------------
 
-local OPS = { d = true, y = true, c = true, ["<"] = true, [">"] = true,
-    ["g~"] = true, gu = true, gU = true }
+local OPS = {
+    d = true,
+    y = true,
+    c = true,
+    ["<"] = true,
+    [">"] = true,
+    ["g~"] = true,
+    gu = true,
+    gU = true,
+}
 local MOTION_ARG = { f = true, t = true, F = true, T = true, ["`"] = true, ["'"] = true }
 local CMD_ARG = { r = true, m = true, q = true, ["@"] = true, z = true, Z = true }
 
@@ -896,24 +1100,36 @@ local function parse(t)
         local m = t[i]
         if not m then return "more" end
         local last = op:sub(-1)
-        if m == last then cmd.double = true; return "ok", cmd end
+        if m == last then
+            cmd.double = true
+            return "ok", cmd
+        end
         if k == "g" and m == "g" then
             if not t[i + 1] then return "more" end
-            if t[i + 1] == last then cmd.double = true; return "ok", cmd end
+            if t[i + 1] == last then
+                cmd.double = true
+                return "ok", cmd
+            end
         end
         if m == "i" or m == "a" then
             if not t[i + 1] then return "more" end
             cmd.obj = m .. t[i + 1]
             return "ok", cmd
         end
-        if m == "/" or m == "?" then cmd.search = m; return "ok", cmd end
+        if m == "/" or m == "?" then
+            cmd.search = m
+            return "ok", cmd
+        end
         local st, mot = M.readMotion(t, i)
         if st ~= "ok" then return st end
         cmd.motion = mot
         return "ok", cmd
     end
     local st, mot = M.readMotion(t, i)
-    if st == "ok" then cmd.motion = mot; return "ok", cmd end
+    if st == "ok" then
+        cmd.motion = mot
+        return "ok", cmd
+    end
     if st == "more" then return "more" end
     if k == "g" then
         k = op
@@ -934,8 +1150,14 @@ local function run(cmd, t)
     S.reg = cmd.reg
     local changed = false
     if cmd.op and cmd.search then
-        S.searchOp = { op = cmd.op, reg = cmd.reg, sy = S.cy, sx = S.cx, count = cmd.count,
-            keys = { table.unpack(t, cmd.body) } }
+        S.searchOp = {
+            op = cmd.op,
+            reg = cmd.reg,
+            sy = S.cy,
+            sx = S.cx,
+            count = cmd.count,
+            keys = { table.unpack(t, cmd.body) },
+        }
         startSearch(cmd.search)
         return
     elseif cmd.op then
@@ -943,7 +1165,9 @@ local function run(cmd, t)
         S.want = nil
     elseif cmd.motion then
         local sy, sx = S.cy, S.cx
-        if not M.motion(cmd.motion, n, hadCount) then S.cy, S.cx = sy, sx end
+        if not M.motion(cmd.motion, n, hadCount) then
+            S.cy, S.cx = sy, sx
+        end
     else
         local ok = CMDS[cmd.key](n, hadCount, cmd.arg) ~= false
         changed = ok and CHANGES[cmd.key] or false
@@ -959,7 +1183,10 @@ local function run(cmd, t)
 end
 
 function M.key(tok)
-    if tok == "<Esc>" then S.keys = {}; return end
+    if tok == "<Esc>" then
+        S.keys = {}
+        return
+    end
     local t = S.keys
     t[#t + 1] = tok
     local st, cmd = parse(t)

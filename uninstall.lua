@@ -2,7 +2,7 @@
 -- Run:  openvim-uninstall
 
 local filesystem = require("filesystem")
-local component  = require("component")
+local component = require("component")
 
 local gpu
 do
@@ -20,7 +20,7 @@ end
 local function confirm(prompt)
     io.write(prompt .. " [y/N] ")
     local answer = io.read()
-    return answer and answer:lower():sub(1,1) == "y"
+    return answer and answer:lower():sub(1, 1) == "y"
 end
 
 local function removeFile(path)
@@ -42,10 +42,11 @@ local function removeDir(path)
     if not filesystem.exists(path) then return end
     -- Only remove if empty.
     local empty = true
-    for _ in filesystem.list(path) do empty = false; break end
-    if empty then
-        filesystem.remove(path)
+    for _ in filesystem.list(path) do
+        empty = false
+        break
     end
+    if empty then filesystem.remove(path) end
 end
 
 -- -- Files installed by the installer -----------------------------------------

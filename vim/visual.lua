@@ -1,9 +1,9 @@
 -- Visual mode: v selects characters, V lines, Ctrl+V a block. Motions and text objects
 -- move the cursor end of the selection; an operator then works on the selection with the
 -- same code as normal mode (vim/normal.lua).
-local S      = require("vim.state")
-local edit   = require("vim.edit")
-local syn    = require("vim.syntax")
+local S = require("vim.state")
+local edit = require("vim.edit")
+local syn = require("vim.syntax")
 local normal = require("vim.normal")
 
 local M = {}
@@ -32,7 +32,9 @@ function M.range()
     if S.vmode == "B" then
         return math.min(r1, r2), math.min(c1, c2), math.max(r1, r2), math.max(c1, c2)
     end
-    if r1 > r2 or (r1 == r2 and c1 > c2) then r1, c1, r2, c2 = r2, c2, r1, c1 end
+    if r1 > r2 or (r1 == r2 and c1 > c2) then
+        r1, c1, r2, c2 = r2, c2, r1, c1
+    end
     return r1, c1, r2, c2
 end
 
@@ -69,9 +71,14 @@ end
 -- Block operators work row by row on columns c1..c2.
 local function blockOp(op, r1, c1, r2, c2)
     local text = {}
-    for r = r1, r2 do text[#text + 1] = S.buf[r]:sub(c1, c2) end
+    for r = r1, r2 do
+        text[#text + 1] = S.buf[r]:sub(c1, c2)
+    end
     edit.setReg(text, false, op == "y")
-    if op == "y" then S.cy, S.cx = r1, c1; return end
+    if op == "y" then
+        S.cy, S.cx = r1, c1
+        return
+    end
     edit.snapshot()
     for r = r1, r2 do
         local line = S.buf[r]
@@ -89,11 +96,23 @@ end
 -- Operator keys in visual mode and what they do: { op, linewise }. X, D, Y, C, S and R
 -- work on whole lines; > and < always do.
 local OPS = {
-    d = { "d" }, x = { "d" }, ["<Del>"] = { "d" }, y = { "y" }, c = { "c" }, s = { "c" },
-    ["~"] = { "g~" }, u = { "gu" }, U = { "gU" },
-    [">"] = { ">", true }, ["<"] = { "<", true },
-    X = { "d", true }, D = { "d", true }, Y = { "y", true },
-    C = { "c", true }, S = { "c", true }, R = { "c", true },
+    d = { "d" },
+    x = { "d" },
+    ["<Del>"] = { "d" },
+    y = { "y" },
+    c = { "c" },
+    s = { "c" },
+    ["~"] = { "g~" },
+    u = { "gu" },
+    U = { "gU" },
+    [">"] = { ">", true },
+    ["<"] = { "<", true },
+    X = { "d", true },
+    D = { "d", true },
+    Y = { "y", true },
+    C = { "c", true },
+    S = { "c", true },
+    R = { "c", true },
 }
 
 local function operate(key, n)
@@ -121,7 +140,8 @@ local function replaceChars(ch)
     for r = r1, r2 do
         local line = S.buf[r]
         local a, b = 1, #line
-        if vmode == "B" then a, b = c1, math.min(c2, #line)
+        if vmode == "B" then
+            a, b = c1, math.min(c2, #line)
         elseif vmode == "v" then
             a = (r == r1) and c1 or 1
             b = (r == r2) and math.min(c2, #line) or #line
@@ -152,7 +172,9 @@ local function recordDot(opKeys)
     local keys = {}
     local function add(count, key)
         if count <= 0 then return end
-        for d in tostring(count):gmatch("%d") do keys[#keys + 1] = d end
+        for d in tostring(count):gmatch("%d") do
+            keys[#keys + 1] = d
+        end
         keys[#keys + 1] = key
     end
     if S.vmode == "V" then
@@ -171,7 +193,9 @@ local function recordDot(opKeys)
         keys[#keys + 1] = "0"
         add(c2 - 1, "l")
     end
-    for _, k in ipairs(opKeys) do keys[#keys + 1] = k end
+    for _, k in ipairs(opKeys) do
+        keys[#keys + 1] = k
+    end
     S.lastChange = { keys = keys, visual = true }
     S.dotKeys = nil
 end
@@ -192,7 +216,7 @@ function M.key(tok)
     local hadCount = n ~= nil
     n = n or 1
 
-    if (k == "i" or k == "a") then
+    if k == "i" or k == "a" then
         if not t[i + 1] then return end
         S.keys = {}
         local r1, c1, r2, c2, kind = normal.textObject(k .. t[i + 1], n)
@@ -214,7 +238,11 @@ function M.key(tok)
     if k == "g" then
         local k2 = t[i + 1]
         if not k2 then return end
-        if k2 == "J" then S.keys = {}; recordDot({ "g", "J" }); return join(false) end
+        if k2 == "J" then
+            S.keys = {}
+            recordDot({ "g", "J" })
+            return join(false)
+        end
         if k2 == "v" then
             S.keys = {}
             local v = S.lastVisual
@@ -232,7 +260,9 @@ function M.key(tok)
     S.keys = {}
     if st == "ok" then
         local sy, sx = S.cy, S.cx
-        if not normal.motion(mot, n, hadCount) then S.cy, S.cx = sy, sx end
+        if not normal.motion(mot, n, hadCount) then
+            S.cy, S.cx = sy, sx
+        end
         return
     end
 
@@ -256,7 +286,10 @@ function M.key(tok)
         operate(k, n)
         return dotInsert()
     end
-    if k == "J" then recordDot({ "J" }); return join(true) end
+    if k == "J" then
+        recordDot({ "J" })
+        return join(true)
+    end
     if k == "o" or k == "O" then
         S.vx, S.vy, S.cx, S.cy = S.cx, S.cy, S.vx, S.vy
     elseif k == "v" or k == "V" or k == "<C-v>" then

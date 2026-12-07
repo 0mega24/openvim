@@ -4,7 +4,7 @@
 --   /usr/lib/vim/ftplugin/<ft>.lua    the first time a file of type ft opens (shipped ones:
 --   /home/.vim/ftplugin/<ft>.lua      json, csv, markdown), then the user's own
 -- Filetype plugins load late so that a small machine only holds the code it uses.
-local S   = require("vim.state")
+local S = require("vim.state")
 local syn = require("vim.syntax")
 
 local M = {}
@@ -26,8 +26,11 @@ function M.fire(event, ...)
     if not list then return false end
     for _, h in ipairs(list) do
         local ok, taken = pcall(h.fn, ...)
-        if not ok then report(h.where, taken)
-        elseif taken == true then return true end
+        if not ok then
+            report(h.where, taken)
+        elseif taken == true then
+            return true
+        end
     end
     return false
 end
@@ -41,7 +44,10 @@ function M.api(ft, where)
 
     -- :Name [args]; fn(args, line1, line2, bang, hadRange). Names start with a capital.
     function api.command(name, fn, desc)
-        assert(type(name) == "string" and name:match("^%u%w*$"), "command names start with a capital")
+        assert(
+            type(name) == "string" and name:match("^%u%w*$"),
+            "command names start with a capital"
+        )
         S.userCommands[name] = { fn = fn, desc = desc }
     end
 
@@ -49,7 +55,11 @@ function M.api(ft, where)
     function api.map(mode, lhs, rhs, desc)
         local key = table.concat(input.parse(lhs))
         local entry = { noremap = true, desc = desc, text = lhs }
-        if type(rhs) == "function" then entry.fn = rhs else entry.rhs = input.parse(rhs) end
+        if type(rhs) == "function" then
+            entry.fn = rhs
+        else
+            entry.rhs = input.parse(rhs)
+        end
         for m in mode:gmatch(".") do
             local maps = S.maps[m]
             if ft then
@@ -79,7 +89,9 @@ function M.api(ft, where)
 
     function api.lines(r1, r2)
         local out = {}
-        for r = r1 or 1, r2 or #S.buf do out[#out + 1] = S.buf[r] end
+        for r = r1 or 1, r2 or #S.buf do
+            out[#out + 1] = S.buf[r]
+        end
         return out
     end
 
@@ -87,9 +99,15 @@ function M.api(ft, where)
     function api.setLines(r1, r2, lines)
         edit.snapshot()
         local out = {}
-        for r = 1, r1 - 1 do out[#out + 1] = S.buf[r] end
-        for _, l in ipairs(lines) do out[#out + 1] = l end
-        for r = r2 + 1, #S.buf do out[#out + 1] = S.buf[r] end
+        for r = 1, r1 - 1 do
+            out[#out + 1] = S.buf[r]
+        end
+        for _, l in ipairs(lines) do
+            out[#out + 1] = l
+        end
+        for r = r2 + 1, #S.buf do
+            out[#out + 1] = S.buf[r]
+        end
         if #out == 0 then out[1] = "" end
         S.buf = out
         S.modified = true
@@ -152,7 +170,9 @@ function M.startup()
         if name:match("%.lua$") then names[#names + 1] = name end
     end
     table.sort(names)
-    for _, name in ipairs(names) do run(dir .. "/" .. name, nil) end
+    for _, name in ipairs(names) do
+        run(dir .. "/" .. name, nil)
+    end
 end
 
 -- The first time a file of type ft opens: the shipped filetype plugin, then the user's.
@@ -162,7 +182,9 @@ function M.loadFiletype(ft)
     if SHIPPED[ft] then
         local name = "vim.ftplugin." .. ft
         local ok, mod = pcall(require, name)
-        if ok then ok, mod = pcall(mod, M.api(ft, name)) end
+        if ok then
+            ok, mod = pcall(mod, M.api(ft, name))
+        end
         if not ok then report(name, mod) end
     end
     run(M.USER_DIR .. "/ftplugin/" .. ft .. ".lua", ft)

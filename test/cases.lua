@@ -31,7 +31,9 @@ end
 -- Expected-result block text: cursor is "row col" (1-based), mode is n, i, v or c.
 function M.result(name, lines, row, col, mode)
     local out = { "== " .. name, "cursor: " .. row .. " " .. col, "mode: " .. mode }
-    for _, l in ipairs(lines) do out[#out + 1] = "|" .. l end
+    for _, l in ipairs(lines) do
+        out[#out + 1] = "|" .. l
+    end
     return table.concat(out, "\n")
 end
 

@@ -22,7 +22,10 @@ function t.has(screen, text, what)
     for _, line in ipairs(screen) do
         if line:find(text, 1, true) then return end
     end
-    error(("%s: no %q on the screen:\n%s"):format(what or "screen", text, table.concat(screen, "\n")), 2)
+    error(
+        ("%s: no %q on the screen:\n%s"):format(what or "screen", text, table.concat(screen, "\n")),
+        2
+    )
 end
 
 -- -- Key help (openvim-61v.2) ---------------------------------------------------
@@ -60,7 +63,8 @@ end)
 -- -- :set (openvim-61v.3) ------------------------------------------------------------
 
 check(":set takes Vim and config names, no, ! and =", function()
-    local st = t.play({ "abc" }, ":set nonu<CR>:set ts=4<CR>:set hls!<CR>:set scrollOff=2 cc=100<CR>")
+    local st =
+        t.play({ "abc" }, ":set nonu<CR>:set ts=4<CR>:set hls!<CR>:set scrollOff=2 cc=100<CR>")
     t.eq(st.cfg.showNumbers, false, "nonu")
     t.eq(st.cfg.tabWidth, 4, "ts=4")
     t.eq(st.cfg.hlSearch, false, "hls!")
@@ -82,7 +86,10 @@ end)
 check("vimctl set and cmd change a running editor", function()
     local st = t.play({ "a", "b" }, "<Signal>openvim_ctl vimctl set tabWidth 4</Signal>")
     t.eq(st.cfg.tabWidth, 4, "set tabWidth 4")
-    st = t.play({ "a", "b" }, "<Signal>openvim_ctl vimctl set cc=100</Signal><Signal>openvim_ctl vimctl cmd :2d</Signal>")
+    st = t.play(
+        { "a", "b" },
+        "<Signal>openvim_ctl vimctl set cc=100</Signal><Signal>openvim_ctl vimctl cmd :2d</Signal>"
+    )
     t.eq(st.cfg.colorColumn, 100, "set cc=100")
     t.eq(#st.lines, 1, "cmd :2d")
     st = t.play({ "a" }, "<Signal>openvim_ctl vimctl set nosuch</Signal>")
@@ -92,7 +99,7 @@ end)
 -- -- Configs from pastebin (openvim-61v.4) -------------------------------------------
 
 local fake = require("fake_oc")
-fake.http["https://pastebin.com/raw/abc123"] = "\" a shared config\r\nset ts=4\r\nnnoremap Q dd\r\n"
+fake.http["https://pastebin.com/raw/abc123"] = '" a shared config\r\nset ts=4\r\nnnoremap Q dd\r\n'
 
 check(":source pastebin:id previews the config and applies it on y", function()
     local st = t.play({ "a", "b" }, ":source pastebin:abc123<CR>")
@@ -125,8 +132,24 @@ end)
 
 check(":colorscheme tier2 uses only the tier 2 palette; unknown names are errors", function()
     local TIER2 = {}
-    for _, c in ipairs({ 0xffffff, 0xffcc33, 0xcc66cc, 0x6699ff, 0xffff33, 0x33cc33, 0xff6699, 0x333333,
-        0xcccccc, 0x336699, 0x9933cc, 0x333399, 0x663300, 0x336600, 0xff3333, 0x000000 }) do
+    for _, c in ipairs({
+        0xffffff,
+        0xffcc33,
+        0xcc66cc,
+        0x6699ff,
+        0xffff33,
+        0x33cc33,
+        0xff6699,
+        0x333333,
+        0xcccccc,
+        0x336699,
+        0x9933cc,
+        0x333399,
+        0x663300,
+        0x336600,
+        0xff3333,
+        0x000000,
+    }) do
         TIER2[("%x"):format(c)] = true
     end
     local st = t.play({ "local x = 1 -- y", "b" }, ":colo tier2<CR>vj", "c.lua")
@@ -141,18 +164,21 @@ end)
 
 -- -- Side scroll (openvim-xui.2) -------------------------------------------------------
 
-check("sidescroll=0 (default) jumps half a screen; sidescroll=1 moves one column (Neovim)", function()
-    local long = ("x"):rep(200)
-    local st = t.play({ long }, ("l"):rep(77))
-    t.eq(st.state.scrollX, 0, "on screen: no scroll")
-    local tw = st.state.W - 2 -- a 1-line file has a gutter of 2 columns
-    st = t.play({ long }, ("l"):rep(tw))
-    t.eq(st.state.scrollX, tw + 1 - math.ceil(tw / 2), "cursor in the middle")
-    st = t.play({ long }, ":set ss=1<CR>" .. ("l"):rep(tw))
-    t.eq(st.state.scrollX, 1, "one column")
-    st = t.play({ long }, "$0")
-    t.eq(st.state.scrollX, 0, "back to the start")
-end)
+check(
+    "sidescroll=0 (default) jumps half a screen; sidescroll=1 moves one column (Neovim)",
+    function()
+        local long = ("x"):rep(200)
+        local st = t.play({ long }, ("l"):rep(77))
+        t.eq(st.state.scrollX, 0, "on screen: no scroll")
+        local tw = st.state.W - 2 -- a 1-line file has a gutter of 2 columns
+        st = t.play({ long }, ("l"):rep(tw))
+        t.eq(st.state.scrollX, tw + 1 - math.ceil(tw / 2), "cursor in the middle")
+        st = t.play({ long }, ":set ss=1<CR>" .. ("l"):rep(tw))
+        t.eq(st.state.scrollX, 1, "one column")
+        st = t.play({ long }, "$0")
+        t.eq(st.state.scrollX, 0, "back to the start")
+    end
+)
 
 -- -- Plugins (openvim-flo.1) ---------------------------------------------------------
 
@@ -178,19 +204,28 @@ end)
 -- -- JSON (openvim-flo.2) ------------------------------------------------------------
 
 check(":JsonFormat pretty-prints and keeps key order and text", function()
-    local st = t.play({ '{"b":1,"a":[true,null,"x\\"y"],"c":{},"d":[] ,"e":-1.5e3}' }, ":JsonFormat<CR>", "f.json")
-    t.eq(table.concat(st.lines, "\n"), table.concat({
-        "{",
-        '  "b": 1,',
-        '  "a": [',
-        "    true,",
-        "    null,",
-        '    "x\\"y"',
-        "  ],",
-        '  "c": {},',
-        '  "d": [],',
-        '  "e": -1.5e3',
-        "}" }, "\n"), "formatted")
+    local st = t.play(
+        { '{"b":1,"a":[true,null,"x\\"y"],"c":{},"d":[] ,"e":-1.5e3}' },
+        ":JsonFormat<CR>",
+        "f.json"
+    )
+    t.eq(
+        table.concat(st.lines, "\n"),
+        table.concat({
+            "{",
+            '  "b": 1,',
+            '  "a": [',
+            "    true,",
+            "    null,",
+            '    "x\\"y"',
+            "  ],",
+            '  "c": {},',
+            '  "d": [],',
+            '  "e": -1.5e3',
+            "}",
+        }, "\n"),
+        "formatted"
+    )
     st = t.play({ '{"a":[1,2]}' }, ":JsonFormat 4<CR>", "f.json")
     t.eq(st.lines[2], '    "a": [', "indent 4")
 end)
@@ -252,7 +287,9 @@ check("CSV columns are highlighted in turn", function()
     local st = t.play({ "a,b,c" }, "", "f.csv")
     local runs = st.colors:match("\n ([^\n]*)")
     local n = 0
-    for _ in runs:gmatch("%d+:%x+/%x+") do n = n + 1 end
+    for _ in runs:gmatch("%d+:%x+/%x+") do
+        n = n + 1
+    end
     assert(n >= 4, "want a colour per column: " .. runs)
 end)
 
@@ -277,15 +314,28 @@ check(":MdOutline lists the headings and Enter jumps", function()
     t.eq(st.mode, "view", "mode")
     t.has(st.screen, "Title")
     t.has(st.screen, "  Part two")
-    for _, line in ipairs(st.screen) do assert(not line:find("not a heading"), "code fence heading listed") end
+    for _, line in ipairs(st.screen) do
+        assert(not line:find("not a heading"), "code fence heading listed")
+    end
     st = t.play(doc, ":MdOutline<CR>j<CR>", "f.md")
     t.eq(st.mode, "n", "back")
     t.eq(st.row, 6, "jumped to Part two")
 end)
 
 check(":MdPreview renders headings, lists, code and wrapped text", function()
-    local doc = { "# Big title", "", "Some **bold** and `code` with a [link](http://x).",
-        "", "- item one", "1. first", "", "```", "local x = 1", "```", "> quoted" }
+    local doc = {
+        "# Big title",
+        "",
+        "Some **bold** and `code` with a [link](http://x).",
+        "",
+        "- item one",
+        "1. first",
+        "",
+        "```",
+        "local x = 1",
+        "```",
+        "> quoted",
+    }
     local st = t.play(doc, ":MdPreview<CR>", "f.md")
     t.eq(st.mode, "view", "mode")
     t.has(st.screen, "Big title")
@@ -299,7 +349,9 @@ end)
 check("Markdown headings and code are highlighted, fences carry over lines", function()
     local st = t.play({ "# Head", "```", "-- in code", "```" }, "j", "f.md")
     local rows = {}
-    for runs in st.colors:gmatch("\n ([^\n]*)") do rows[#rows + 1] = runs end
+    for runs in st.colors:gmatch("\n ([^\n]*)") do
+        rows[#rows + 1] = runs
+    end
     assert(rows[1]:find("569cd6", 1, true), "heading colour: " .. rows[1])
     assert(rows[3]:find("ce9178", 1, true), "code colour: " .. rows[3])
 end)

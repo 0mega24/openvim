@@ -3,26 +3,24 @@
 local K = require("fake_oc").keys
 
 local named = {
-    Esc      = { ctrl = true, char = 27, code = K.lbracket },
-    CR       = { char = 13, code = K.enter },
-    BS       = { char = 8, code = K.back },
-    Tab      = { char = 9, code = K.tab },
-    Space    = { char = 32, code = K.space },
-    Del      = { char = 0, code = K.delete },
-    Up       = { char = 0, code = K.up },
-    Down     = { char = 0, code = K.down },
-    Left     = { char = 0, code = K.left },
-    Right    = { char = 0, code = K.right },
-    Home     = { char = 0, code = K.home },
-    End      = { char = 0, code = K["end"] },
-    PageUp   = { char = 0, code = K.pageUp },
+    Esc = { ctrl = true, char = 27, code = K.lbracket },
+    CR = { char = 13, code = K.enter },
+    BS = { char = 8, code = K.back },
+    Tab = { char = 9, code = K.tab },
+    Space = { char = 32, code = K.space },
+    Del = { char = 0, code = K.delete },
+    Up = { char = 0, code = K.up },
+    Down = { char = 0, code = K.down },
+    Left = { char = 0, code = K.left },
+    Right = { char = 0, code = K.right },
+    Home = { char = 0, code = K.home },
+    End = { char = 0, code = K["end"] },
+    PageUp = { char = 0, code = K.pageUp },
     PageDown = { char = 0, code = K.pageDown },
-    lt       = { char = 60, code = 0 },
+    lt = { char = 60, code = 0 },
 }
 
-local function plain(ch)
-    return { char = ch:byte(), code = K[ch:lower()] or 0 }
-end
+local function plain(ch) return { char = ch:byte(), code = K[ch:lower()] or 0 } end
 
 -- Returns a list of {char, code, ctrl} events, {clip = text} for <Paste>text</Paste> (a
 -- clipboard signal; <CR> in it is a line break) and {signal = {name, args...}} for
@@ -36,7 +34,9 @@ return function(notation)
         local ev
         if signal then
             local parts = {}
-            for w in signal:gmatch("%S+") do parts[#parts + 1] = w end
+            for w in signal:gmatch("%S+") do
+                parts[#parts + 1] = w
+            end
             ev, stop = { signal = parts }, sigAfter
         elseif clip then
             ev, stop = { clip = clip:gsub("<CR>", "\n") }, after
@@ -48,7 +48,13 @@ return function(notation)
         else
             ev, stop = plain(notation:sub(i, i)), i + 1
         end
-        events[#events + 1] = { char = ev.char, code = ev.code, ctrl = ev.ctrl or false, clip = ev.clip, signal = ev.signal }
+        events[#events + 1] = {
+            char = ev.char,
+            code = ev.code,
+            ctrl = ev.ctrl or false,
+            clip = ev.clip,
+            signal = ev.signal,
+        }
         i = stop
     end
     return events
