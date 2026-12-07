@@ -164,6 +164,8 @@ local function nextEvent(timeout)
     return "key_down", "keyboard", ev.char, ev.code
 end
 
+M.http = {} -- url -> response body, for the fake internet library
+
 -- Installs the fake modules for require(); openvim's own modules load from `root`.
 function M.install(root)
     package.path = root .. "/?.lua;" .. package.path
@@ -179,6 +181,19 @@ function M.install(root)
     package.loaded.event = { pull = function() return nextEvent() end }
     package.loaded.keyboard = { keys = M.keys, isControlDown = function() return ctrl end }
     package.loaded.unicode = { char = utf8.char }
+    -- OpenOS's internet library: request(url) gives the body in chunks; M.http[url] is the body.
+    package.loaded.internet = {
+        request = function(url)
+            local body = M.http[url]
+            if not body then error("HTTP 404 " .. url, 0) end
+            local done = false
+            return function()
+                if done then return nil end
+                done = true
+                return body
+            end
+        end,
+    }
 end
 
 -- Drops openvim's cached modules so the next run starts clean.

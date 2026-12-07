@@ -308,6 +308,41 @@ end
 
 -- -- Ex command execution ------------------------------------------------------
 
+-- Fetches https://pastebin.com/raw/<id> through the internet card.
+local function fetchPaste(id)
+    local ok, internet = pcall(require, "internet")
+    if not ok then error("no internet card", 0) end
+    local parts = {}
+    for chunk in internet.request("https://pastebin.com/raw/" .. id) do parts[#parts + 1] = chunk end
+    return table.concat(parts)
+end
+
+-- :source {file} runs a vimrc; :source pastebin:{id} shows the paste first, y applies it.
+function M.source(arg)
+    local cfg = require("vim.config")
+    local id = arg:match("^pastebin:(%w+)$")
+    if not id then return cfg.loadVimrc(arg) end
+    local ok, text = pcall(fetchPaste, id)
+    if not ok then
+        S.message, S.messageErr = arg .. ": " .. tostring(text), true
+        return
+    end
+    local lines = { { { "y apply   n or q cancel", 0x000000, 0xccaa00 } }, "" }
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = (line:gsub("\r$", "")) end
+    local view = require("vim.view")
+    view.open({ title = arg, lines = lines, onKey = function(tok)
+        if tok == "y" then
+            view.close()
+            cfg.applyText(text)
+            S.message = arg .. ": applied"
+            return true
+        elseif tok == "n" then
+            view.close()
+            return true
+        end
+    end })
+end
+
 function M.execCommand(cmd)
     cmd = cmd:match("^%s*(.-)%s*$")
     local fio = require("vim.fileio")
@@ -365,8 +400,7 @@ function M.execCommand(cmd)
     elseif cmd == "e" then
         if S.filename then fio.cmdOpen(S.filename) else S.message="No filename" end
     elseif cmd:match("^so%s") or cmd:match("^source%s") then
-        local path = cmd:match("%s+(.+)$")
-        cfg.loadVimrc(path)
+        M.source(cmd:match("%s+(.+)$"))
     elseif cmd == "noh" or cmd == "nohlsearch" then
         S.hlHidden = true
     elseif cmd == "help" or cmd == "h" then

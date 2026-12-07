@@ -292,6 +292,10 @@ set colorcolumn=100
 set syntax=lua
 ```
 
+`:source {file}` runs another config file. `:source pastebin:{id}` (or `openvim --config
+pastebin:{id}`) gets `https://pastebin.com/raw/{id}` through the internet card and shows it:
+`y` applies it, `n` or `q` cancels. Read the config before you apply it: a line can run Lua (`:lua`).
+
 ---
 
 ## Plugins

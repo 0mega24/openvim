@@ -89,6 +89,31 @@ check("vimctl set and cmd change a running editor", function()
     t.eq(st.message, "vimctl: E518: Unknown option: nosuch", "error shows")
 end)
 
+-- -- Configs from pastebin (openvim-61v.4) -------------------------------------------
+
+local fake = require("fake_oc")
+fake.http["https://pastebin.com/raw/abc123"] = "\" a shared config\r\nset ts=4\r\nnnoremap Q dd\r\n"
+
+check(":source pastebin:id previews the config and applies it on y", function()
+    local st = t.play({ "a", "b" }, ":source pastebin:abc123<CR>")
+    t.eq(st.mode, "view", "preview open")
+    t.has(st.screen, "nnoremap Q dd")
+    t.has(st.screen, "y apply")
+    st = t.play({ "a", "b" }, ":source pastebin:abc123<CR>yQ")
+    t.eq(st.cfg.tabWidth, 4, "set ts=4 applied")
+    t.eq(table.concat(st.lines, "|"), "b", "mapping applied")
+    st = t.play({ "a", "b" }, ":source pastebin:abc123<CR>nQ")
+    t.eq(st.cfg.tabWidth, 2, "n: not applied")
+    t.eq(st.message, "", "Q unmapped")
+end)
+
+check("openvim --config pastebin:id previews on start; a missing paste is an error", function()
+    local st = t.play({ "a" }, "y", nil, { "--config", "pastebin:abc123" })
+    t.eq(st.cfg.tabWidth, 4, "applied")
+    st = t.play({ "a" }, ":source pastebin:nope<CR>")
+    t.eq(st.message, "pastebin:nope: HTTP 404 https://pastebin.com/raw/nope", "error")
+end)
+
 -- -- Plugins (openvim-flo.1) ---------------------------------------------------------
 
 check("a plugin in /home/.vim/plugin adds an ex command", function()
