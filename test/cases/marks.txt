@@ -1,0 +1,38 @@
+# Marks move with their lines when lines are added or deleted above them.
+
+== a mark moves down when a line is added above
+keys: jmaggOnew<Esc>'a
+|one
+|two
+|three
+
+== a mark moves up when a line above is deleted
+keys: jjmaggdd'a
+|one
+|two
+|three
+
+== a mark on a deleted line is gone
+keys: jmaddgg'a
+|one
+|two
+|three
+
+== a range from a mark after a line is added
+keys: jjmaggOx<Esc>:'ad<CR>
+|one
+|two
+|three
+
+== undo moves the mark back
+keys: jjmaggddu'a
+|one
+|two
+|three
+
+== a mark set after a change does not move again
+keys: ggddjmaj'a
+|one
+|two
+|three
+|four

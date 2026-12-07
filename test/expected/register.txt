@@ -1,0 +1,62 @@
+== yank goes to "0, a delete does not change it
+cursor: 3 1
+mode: n
+|one
+|three
+|one
+
+== line deletes shift "1 to "2
+cursor: 3 1
+mode: n
+|two
+|four
+|one
+
+== a small delete goes to "-, not "1
+cursor: 2 2
+mode: n
+|wo
+|otne
+
+== a delete over a line break goes to "1
+cursor: 1 2
+mode: n
+|abc
+|def
+|ghi
+
+== a delete with % goes to "1 even in one line
+cursor: 1 5
+mode: n
+|ac(b)
+
+== a named delete also goes to "1
+cursor: 2 1
+mode: n
+|two
+|one
+
+== a named small delete does not go to "-
+cursor: 1 2
+mode: n
+|cad
+
+== a named yank does not change "0
+cursor: 3 1
+mode: n
+|one
+|two
+|one
+
+== black hole changes no register
+cursor: 3 1
+mode: n
+|one
+|three
+|one
+
+== nine deletes keep the last nine
+cursor: 2 1
+mode: n
+|11
+|2

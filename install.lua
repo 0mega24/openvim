@@ -8,7 +8,7 @@
 --   lua install.lua update <branch>   update from a specific branch
 --   lua install.lua replace <branch>  replace everything from a specific branch
 
-local component  = require("component")
+local component = require("component")
 local filesystem = require("filesystem")
 
 -- -- Preflight -----------------------------------------------------------------
@@ -23,9 +23,9 @@ local computer = require("computer")
 
 -- -- Argument parsing ----------------------------------------------------------
 
-local args    = { ... }
-local MODE    = "install"   -- install | update | replace
-local branch  = "main"
+local args = { ... }
+local MODE = "install" -- install | update | replace
+local branch = "main"
 
 for _, a in ipairs(args) do
     if a == "update" or a == "replace" then
@@ -41,20 +41,30 @@ local REPO = "https://raw.githubusercontent.com/0mega24/openvim/" .. branch .. "
 
 -- Core files: always downloaded and overwritten.
 local FILES = {
-    { "openvim.lua",        "/usr/bin/openvim"               },
-    { "vim/state.lua",      "/usr/lib/vim/state.lua"         },
-    { "vim/config.lua",     "/usr/lib/vim/config.lua"        },
-    { "vim/syntax.lua",     "/usr/lib/vim/syntax.lua"        },
-    { "vim/render.lua",     "/usr/lib/vim/render.lua"        },
-    { "vim/edit.lua",       "/usr/lib/vim/edit.lua"          },
-    { "vim/motion.lua",     "/usr/lib/vim/motion.lua"        },
-    { "vim/fileio.lua",     "/usr/lib/vim/fileio.lua"        },
-    { "vim/normal.lua",     "/usr/lib/vim/normal.lua"        },
-    { "vim/insert.lua",     "/usr/lib/vim/insert.lua"        },
-    { "vim/visual.lua",     "/usr/lib/vim/visual.lua"        },
-    { "vim/command.lua",    "/usr/lib/vim/command.lua"       },
-    { "vimrc.template",     "/etc/openvim/vimrc.template"    },
-    { "uninstall.lua",      "/usr/bin/openvim-uninstall"     },
+    { "openvim.lua", "/usr/bin/openvim" },
+    { "vim/state.lua", "/usr/lib/vim/state.lua" },
+    { "vim/input.lua", "/usr/lib/vim/input.lua" },
+    { "vim/config.lua", "/usr/lib/vim/config.lua" },
+    { "vim/syntax.lua", "/usr/lib/vim/syntax.lua" },
+    { "vim/render.lua", "/usr/lib/vim/render.lua" },
+    { "vim/edit.lua", "/usr/lib/vim/edit.lua" },
+    { "vim/motion.lua", "/usr/lib/vim/motion.lua" },
+    { "vim/fileio.lua", "/usr/lib/vim/fileio.lua" },
+    { "vim/normal.lua", "/usr/lib/vim/normal.lua" },
+    { "vim/insert.lua", "/usr/lib/vim/insert.lua" },
+    { "vim/visual.lua", "/usr/lib/vim/visual.lua" },
+    { "vim/command.lua", "/usr/lib/vim/command.lua" },
+    { "vim/view.lua", "/usr/lib/vim/view.lua" },
+    { "vim/colors.lua", "/usr/lib/vim/colors.lua" },
+    { "vim/colors/tier2.lua", "/usr/lib/vim/colors/tier2.lua" },
+    { "vim/help.lua", "/usr/lib/vim/help.lua" },
+    { "vim/plugin.lua", "/usr/lib/vim/plugin.lua" },
+    { "vim/ftplugin/json.lua", "/usr/lib/vim/ftplugin/json.lua" },
+    { "vim/ftplugin/csv.lua", "/usr/lib/vim/ftplugin/csv.lua" },
+    { "vim/ftplugin/markdown.lua", "/usr/lib/vim/ftplugin/markdown.lua" },
+    { "vimrc.template", "/etc/openvim/vimrc.template" },
+    { "uninstall.lua", "/usr/bin/openvim-uninstall" },
+    { "vimctl.lua", "/usr/bin/vimctl" },
 }
 
 local VIMRC_SRC = "vimrc.template"
@@ -67,7 +77,7 @@ local function fetch(url)
     if not req then return nil, "request failed: " .. (err or "unknown") end
 
     local deadline = computer.uptime() + 10
-    local chunks   = {}
+    local chunks = {}
     while true do
         local chunk, reason = req.read(8192)
         if chunk == nil then
@@ -98,6 +108,8 @@ local function writeFile(path, data)
     return true
 end
 
+local gpu -- nil on a machine without one: no colours
+
 local function coloured(fg, text)
     local old = gpu and gpu.getForeground()
     if gpu then gpu.setForeground(fg) end
@@ -125,29 +137,28 @@ end
 
 -- -- Main ---------------------------------------------------------------------
 
-gpu = nil
 do
     local ok, g = pcall(function() return component.gpu end)
     if ok then gpu = g end
 end
 
-local modeLabel = ({ install="Installing", update="Updating", replace="Replacing" })[MODE]
-
 print("openvim " .. MODE)
 print("  repo:   github.com/0mega24/openvim")
 print("  branch: " .. branch)
-if MODE == "replace" then
-    print("  note:   /home/.vimrc will be overwritten")
-end
+if MODE == "replace" then print("  note:   /home/.vimrc will be overwritten") end
 print("")
 
-local ok_count   = 0
+local ok_count = 0
 local fail_count = 0
 
 -- Core files.
 for _, entry in ipairs(FILES) do
     local ok = downloadAndWrite(entry[1], entry[2])
-    if ok then ok_count = ok_count + 1 else fail_count = fail_count + 1 end
+    if ok then
+        ok_count = ok_count + 1
+    else
+        fail_count = fail_count + 1
+    end
 end
 
 -- .vimrc handling depends on mode.

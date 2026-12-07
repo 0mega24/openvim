@@ -2,7 +2,7 @@
 -- Run:  openvim-uninstall
 
 local filesystem = require("filesystem")
-local component  = require("component")
+local component = require("component")
 
 local gpu
 do
@@ -20,7 +20,7 @@ end
 local function confirm(prompt)
     io.write(prompt .. " [y/N] ")
     local answer = io.read()
-    return answer and answer:lower():sub(1,1) == "y"
+    return answer and answer:lower():sub(1, 1) == "y"
 end
 
 local function removeFile(path)
@@ -41,18 +41,16 @@ end
 local function removeDir(path)
     if not filesystem.exists(path) then return end
     -- Only remove if empty.
-    local empty = true
-    for _ in filesystem.list(path) do empty = false; break end
-    if empty then
-        filesystem.remove(path)
-    end
+    if filesystem.list(path)() == nil then filesystem.remove(path) end
 end
 
 -- -- Files installed by the installer -----------------------------------------
 
 local CORE_FILES = {
     "/usr/bin/openvim",
+    "/usr/bin/vimctl",
     "/usr/lib/vim/state.lua",
+    "/usr/lib/vim/input.lua",
     "/usr/lib/vim/config.lua",
     "/usr/lib/vim/syntax.lua",
     "/usr/lib/vim/render.lua",
@@ -63,6 +61,14 @@ local CORE_FILES = {
     "/usr/lib/vim/insert.lua",
     "/usr/lib/vim/visual.lua",
     "/usr/lib/vim/command.lua",
+    "/usr/lib/vim/view.lua",
+    "/usr/lib/vim/colors.lua",
+    "/usr/lib/vim/colors/tier2.lua",
+    "/usr/lib/vim/help.lua",
+    "/usr/lib/vim/plugin.lua",
+    "/usr/lib/vim/ftplugin/json.lua",
+    "/usr/lib/vim/ftplugin/csv.lua",
+    "/usr/lib/vim/ftplugin/markdown.lua",
     "/etc/openvim/vimrc.template",
 }
 
@@ -96,6 +102,8 @@ end
 removeFile("/usr/bin/openvim-uninstall")
 
 -- Clean up now-empty directories.
+removeDir("/usr/lib/vim/ftplugin")
+removeDir("/usr/lib/vim/colors")
 removeDir("/usr/lib/vim")
 removeDir("/etc/openvim")
 

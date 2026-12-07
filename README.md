@@ -1,302 +1,163 @@
 # openvim
 
-A Vim-like text editor for [OpenComputers](https://github.com/MightyPirates/OpenComputers), written in Lua 5.2.
+A Vim-like text editor for [OpenComputers](https://github.com/MightyPirates/OpenComputers).
+It runs in OpenOS on Lua 5.2 or 5.3. On a tier 2 machine with 384 KB of memory it edits files
+of up to about 1,000 lines.
+
+![Search, change a word, repeat it with dot, comment lines with a block insert, undo](docs/media/editing.gif)
+
+- **Vim editing:** motions, operators with motions and text objects (`d3w`, `ci(`, `gUiw`),
+  counts, registers, marks, macros, dot repeat, and undo/redo.
+- **Visual modes:** characters, lines and blocks (`Ctrl+v`, then `I`, `A` or `c` on every line).
+- **Search:** `/ ? n N * #`, with every match highlighted. Ex commands take ranges:
+  `:s`, `:g`, `:norm`, `:m`, `:t`, `:sort`.
+- **Key mappings and a leader key:** `.vimrc`, `:map` family, and Lua in mappings.
+- **Built-in help:** `:help`, and hints in the status bar while a command waits for more keys.
+- **File-type tools:** JSON (check, format, minify), CSV (align, sort, field motions) and
+  Markdown (list continuation, outline, preview).
+- **Plugins:** Lua files in `/home/.vim` that add commands, mappings, hooks and highlighting.
+- **Light on the machine:** it draws only the cells that changed (on average 6.3 ms of tier 3
+  GPU time per key in the bench) and loads tools only when a file needs them.
+
+Its test suite checks openvim against Neovim: 214 cases of keys and their results.
 
 ## Install
 
-Paste this into your OC shell (requires an internet card):
+Type this in the OpenOS shell (you need an internet card):
 
 ```
 wget https://raw.githubusercontent.com/0mega24/openvim/main/install.lua install.lua && lua install.lua
 ```
 
-To install a specific branch or tag:
+[`programs.cfg`](programs.cfg) is the package definition for
+[OPPM](https://ocdoc.cil.li/tutorial:program:oppm).
+
+| Command | Does |
+|---|---|
+| `lua install.lua update` | Updates the program and keeps your `/home/.vimrc` |
+| `lua install.lua <branch>` | Installs from another branch or tag |
+| `openvim-uninstall` | Removes openvim (it asks before it removes your `.vimrc`) |
+
+The installer puts the program in `/usr/bin/openvim` and the modules in `/usr/lib/vim/`.
+
+## Start
 
 ```
-lua install.lua dev
+openvim file.lua
+openvim --set ts=4 --set nonu --cmd ':42' file.lua
 ```
 
-Files are installed to `/usr/bin/openvim` and `/usr/lib/vim/`.
+| Option | Does |
+|---|---|
+| `--set {option}` | Runs `:set {option}` before the file opens (you can give it more than once) |
+| `--cmd ':{command}'`, `-c` | Runs the ex command after the file opens (you can give it more than once) |
+| `--config pastebin:{id}` | Shows a config from pastebin. Then `y` applies it (see [Configuration](#configuration)) |
 
-## Usage
+Minecraft keeps the real `Esc` key, so **`Ctrl+[` is Esc** in openvim.
+Type `:help` for a page of all the keys, your mappings and the settings. The full reference
+is [docs/keys.md](docs/keys.md).
 
-```
-openvim <file>
-openvim newfile.lua
-```
+## Tour
 
----
+### Help while you type
 
-## Modes
+When a key waits for more keys (`d`, `g`, `"`, ...), the status bar shows what can follow.
+`:help` opens a page with all the keys, your mappings, the plugin commands and the settings.
 
-openvim is modal, like Vim. The current mode is shown in the status bar at the bottom of the screen.
+![The hints for d and g in the status bar, then the :help page](docs/media/help.gif)
 
-| Mode | How to enter |
-|------|-------------|
-| **Normal** | Default mode. `Ctrl+[` or `Esc` from any other mode |
-| **Insert** | `i`, `a`, `o`, etc. from Normal |
-| **Visual** | `v` from Normal |
-| **Command** | `:` from Normal |
-| **Search** | `/` or `?` from Normal |
+### JSON
 
----
+`:JsonFormat [indent]` pretty-prints a file and keeps the key order and the text of each value.
+`:JsonMinify` writes it on one line. `:JsonCheck` finds the first error and moves the cursor to it.
 
-## Normal Mode
+![A one-line JSON file formatted, a comma deleted, :JsonCheck goes to the error](docs/media/json.gif)
 
-### Navigation
+### CSV
 
-| Key | Action |
-|-----|--------|
-| `h` / `←` | Move left |
-| `l` / `→` | Move right |
-| `j` / `↓` | Move down |
-| `k` / `↑` | Move up |
-| `w` | Next word start |
-| `W` | Next WORD start (whitespace-delimited) |
-| `b` | Previous word start |
-| `B` | Previous WORD start |
-| `e` | Next word end |
-| `E` | Next WORD end |
-| `0` | Start of line |
-| `^` | First non-blank character of line |
-| `$` | End of line |
-| `gg` | Go to first line |
-| `G` | Go to last line |
-| `{n}G` | Go to line n (e.g. `10G`) |
-| `{n}gg` | Go to line n (e.g. `5gg`) |
-| `f{c}` | Find character `c` forward on line |
-| `F{c}` | Find character `c` backward on line |
-| `t{c}` | Move to just before `c` forward |
-| `T{c}` | Move to just after `c` backward |
-| `;` | Repeat last `f`/`t`/`F`/`T` |
-| `,` | Repeat last `f`/`t`/`F`/`T` in reverse |
-| `%` | Jump to matching bracket (`(` `)` `[` `]` `{` `}`) |
-| `Ctrl+f` / `PageDown` | Page down |
-| `Ctrl+b` / `PageUp` | Page up |
-| `Ctrl+d` | Half page down |
-| `Ctrl+u` | Half page up |
+Each column has its own colour. `:CsvAlign` pads the columns and `:CsvShrink` removes the
+padding. `:CsvSort {n}` sorts by column n and keeps the header (`!` reverses; numbers sort by
+value). `<Tab>`, `]c` and `[c` move by field, and `:CsvColumn` shows the column's name.
+openvim finds the delimiter (`,`, `;` or tab) from the first line.
 
-All motion keys accept a count prefix: `5j` moves down 5 lines, `3w` jumps 3 words forward.
+![CSV aligned, sorted by value, field motion and :CsvColumn](docs/media/csv.gif)
 
-### Scrolling the View
+### Markdown
 
-| Key | Action |
-|-----|--------|
-| `zz` | Centre the current line on screen |
-| `zt` | Scroll so current line is at the top |
-| `zb` | Scroll so current line is at the bottom |
+When you press Enter on a list item, the next item starts (`-`, `1.`, `- [ ]`). Enter on an
+empty item ends the list. `:MdOutline` lists the headings, and Enter goes to the selected one.
+`:MdPreview` shows the text as it reads.
 
-### Entering Insert Mode
+![List items continued, the preview, the outline](docs/media/markdown.gif)
 
-| Key | Action |
-|-----|--------|
-| `i` | Insert before cursor |
-| `a` | Insert after cursor |
-| `I` | Insert at start of line |
-| `A` | Insert at end of line |
-| `gI` | Insert at column 1 (before any indent) |
-| `o` | Open new line below and insert |
-| `O` | Open new line above and insert |
-| `s` | Delete character under cursor and insert |
-| `S` | Clear current line and insert |
-| `C` | Delete from cursor to end of line and insert |
-| `c{motion}` | Delete over motion and insert (see Operators) |
+### Settings and colours
 
-### Editing
+`:set` alone lists the settings. `:set statusline=` makes your own status bar.
+`:colorscheme tier2` uses only the 16 colours that a tier 2 GPU can show.
 
-| Key | Action |
-|-----|--------|
-| `x` | Delete character under cursor |
-| `X` | Delete character before cursor |
-| `r{c}` | Replace character under cursor with `c` |
-| `~` | Toggle case of character(s) under cursor |
-| `d{motion}` | Delete over motion (see Operators) |
-| `dd` | Delete current line |
-| `D` | Delete from cursor to end of line |
-| `y{motion}` | Yank (copy) over motion |
-| `yy` | Yank current line |
-| `p` | Paste after cursor / below current line |
-| `P` | Paste before cursor / above current line |
-| `J` | Join current line with the line below |
-| `>` | Indent current line |
-| `<` | Dedent current line |
-| `u` | Undo |
-| `Ctrl+r` | Redo |
+![Absolute numbers, a custom status line, the tier 2 colours, the settings list](docs/media/settings.gif)
 
-### Operators (`d`, `y`, `c`)
+## Configuration
 
-Operators combine with a motion to define a region:
-
-| Example | Action |
-|---------|--------|
-| `dw` | Delete to next word |
-| `dW` | Delete to next WORD |
-| `db` | Delete back one word |
-| `d$` | Delete to end of line |
-| `d0` | Delete to start of line |
-| `d^` | Delete to first non-blank |
-| `df{c}` | Delete up to and including `c` |
-| `dt{c}` | Delete up to (not including) `c` |
-| `dd` | Delete entire line |
-| `cw` | Change word (delete + insert) |
-| `cc` | Change entire line |
-| `c$` | Change to end of line |
-| `yw` | Yank word |
-| `y$` | Yank to end of line |
-
-All of the above also accept a count: `3dd` deletes 3 lines, `2dw` deletes 2 words.
-
-### Search
-
-| Key | Action |
-|-----|--------|
-| `/` | Start forward search |
-| `?` | Start backward search |
-| `n` | Next match (same direction) |
-| `N` | Next match (opposite direction) |
-| `*` | Search forward for word under cursor |
-| `#` | Search backward for word under cursor |
-
-Patterns are Lua patterns (e.g. `/func` finds "func", `/[%d]+` finds numbers).
-
-### Visual Mode
-
-| Key | Action |
-|-----|--------|
-| `v` | Enter Visual mode (line selection) |
-| Movement keys | Extend selection |
-| `d` / `x` | Delete selected lines |
-| `y` | Yank selected lines |
-| `~` | Toggle case of selection |
-| `>` | Indent selected lines |
-| `<` | Dedent selected lines |
-| `Ctrl+[` | Return to Normal mode |
-
-### Quick Quit / Save
-
-| Key | Action |
-|-----|--------|
-| `ZZ` | Save and quit |
-| `ZQ` | Quit without saving |
-
----
-
-## Insert Mode
-
-| Key | Action |
-|-----|--------|
-| `Ctrl+[` | Return to Normal mode |
-| `Backspace` | Delete character before cursor |
-| `Delete` | Delete character under cursor |
-| `Enter` | New line (auto-indents) |
-| `Tab` | Insert spaces (width set by `tabwidth`) |
-| `Ctrl+w` | Delete word before cursor |
-| `Ctrl+u` | Delete from cursor to start of line |
-| `←` `→` `↑` `↓` | Move cursor |
-| `Home` | Move to start of line |
-| `End` | Move to end of line |
-
----
-
-## Command Mode (`:`)
-
-Enter with `:` from Normal mode. Confirm with `Enter`, cancel with `Ctrl+[`.
-
-### File Commands
-
-| Command | Action |
-|---------|--------|
-| `:w` | Save current file |
-| `:w <file>` | Save to a different file |
-| `:e <file>` | Open file (creates it if it doesn't exist) |
-| `:e` | Reload current file from disk |
-| `:q` | Quit (refuses if there are unsaved changes) |
-| `:q!` | Quit without saving |
-| `:wq` or `:x` | Save and quit |
-| `:source <file>` | Load a vimrc-style config file |
-
-### Navigation
-
-| Command | Action |
-|---------|--------|
-| `:{n}` | Go to line n |
-| `:+{n}` | Move n lines down |
-| `:-{n}` | Move n lines up |
-
-### Substitution
-
-| Command | Action |
-|---------|--------|
-| `:s/pat/repl/` | Replace first match on current line |
-| `:s/pat/repl/g` | Replace all matches on current line |
-| `:%s/pat/repl/` | Replace first match on every line |
-| `:%s/pat/repl/g` | Replace all matches in the file |
-
-Patterns are Lua patterns.
-
-### Settings
-
-| Command | Action |
-|---------|--------|
-| `:set number` / `:set nu` | Show line numbers |
-| `:set nonumber` / `:set nonu` | Hide line numbers |
-| `:set rnu` | Use relative line numbers |
-| `:set nornu` | Use absolute line numbers |
-| `:set cursorline` / `:set cul` | Highlight current line |
-| `:set nocursorline` / `:set nocul` | Remove current-line highlight |
-| `:set syntax=lua` | Force Lua syntax highlighting |
-| `:set syntax=text` | Disable syntax highlighting |
-| `:set colorcolumn={n}` | Show a ruler at column n |
-| `:set tabstop={n}` / `:set ts={n}` | Set tab/indent width |
-| `:set scrolloff={n}` / `:set so={n}` | Lines to keep above/below cursor |
-
----
-
-## Configuration (`.vimrc`)
-
-openvim loads `/home/.vimrc` on startup if it exists. Any `:set` command that works interactively can be placed there:
+At start, openvim runs each line of `/home/.vimrc` as an ex command.
+`/etc/openvim/vimrc.template` shows the settings you can use:
 
 ```
 set rnu
 set tabstop=4
-set colorcolumn=100
-set syntax=lua
+set sidescroll=1
+let mapleader = " "
+nnoremap <leader>w :w<CR>
+inoremap jk <Esc>
 ```
 
----
+- `:source {file}` runs another config file.
+- `:source pastebin:{id}` gets `https://pastebin.com/raw/{id}` through the internet card and
+  shows it first. `y` applies it, and `n` or `q` cancels. Read the config before you apply
+  it, because a line can run Lua (`:lua`).
+- `vimctl` changes an openvim that is running on the same computer, for example from a script
+  or an event handler: `vimctl set tabWidth 4`, `vimctl cmd ':w'`.
 
-## Status Bar
+## Plugins
 
+A plugin is a Lua file in `/home/.vim/plugin/`, which loads at start. A plugin in
+`/home/.vim/ftplugin/<type>.lua` loads the first time that you open a file of that type.
+The plugin gets the plugin API as its argument:
+
+```lua
+local api = ...
+api.command("Upper", function(args, line1, line2) -- :[range]Upper
+    local lines = api.lines(line1, line2)
+    for i, l in ipairs(lines) do lines[i] = l:upper() end
+    api.setLines(line1, line2, lines) -- one undo step
+end, "upper-case the lines")
+api.map("n", "<Space>h", function() api.message("hello") end)
 ```
- NORMAL  myfile.lua [+]           lua  42:17
- ╰─ mode ─╯ ╰─ filename ─╯  ╰─ syntax ─╯  ╰─ line:col ─╯
-```
 
-`[+]` appears when there are unsaved changes.
-
----
-
-## Syntax Highlighting
-
-Lua syntax is detected automatically for `.lua` files and includes:
-
-- Keywords (`if`, `while`, `function`, …)
-- Built-ins (`print`, `require`, `pairs`, …)
-- OpenComputers API names (`component`, `gpu`, `term`, `event`, …) — plus any hardware attached at runtime
-- Function calls
-- Strings, numbers, and comments (including multi-line `--[[ ]]`)
-
----
+[docs/plugins.md](docs/plugins.md) describes the full API. The JSON, CSV and Markdown tools
+are plugins too (`vim/ftplugin/`).
 
 ## Differences from Vim
 
-openvim is not a full Vim implementation. Notable omissions:
+openvim follows Vim's behaviour, and its tests check it against Neovim. It is not a full Vim:
 
-- No macros (`q`)
-- No marks (`` ` `` / `'`)
-- No named registers (`"a`)
-- No `.` repeat
-- No text objects (`ci"`, `da(`, …)
-- No split windows or tabs
-- Visual mode is linewise only
-- Patterns use Lua syntax, not Vim regex
+- Patterns are Lua patterns, not Vim regular expressions.
+- It has no split windows, tabs or buffer list.
+- It has no system clipboard registers. Paste (the Insert key or a middle click in
+  Minecraft) types the clipboard text.
+- It has no tag text objects (`it`, `at`).
+- `sidescroll` is 0 by default (Vim). Neovim uses 1; `:set ss=1` gives that behaviour.
+
+## Development
+
+openvim is developed outside the game. A host test harness runs `openvim.lua` unchanged on a
+fake OpenComputers machine. Neovim gives the expected results, and a score measures the GPU
+cost of each key. [Ocelot Desktop](https://gitlab.com/cc-ru/ocelot/ocelot-desktop) is the
+real-machine check. [docs/development.md](docs/development.md) describes the work loop, and
+[docs/architecture.md](docs/architecture.md) describes how the editor works.
+
+```
+nix develop      # Lua 5.3, Neovim, StyLua, luacheck, ffmpeg
+make check       # format, lint, package lists, tests (the merge gate)
+make score       # GPU and CPU cost per key, appended to docs/score.tsv
+```

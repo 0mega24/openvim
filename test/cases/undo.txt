@@ -1,0 +1,67 @@
+# Undo, redo and dot repeat.
+
+== u undoes x
+keys: xu
+|abc
+
+== u undoes dd
+keys: ddu
+|one
+|two
+
+== u undoes insert
+keys: ifoo<Esc>u
+|bar
+
+== u undoes in steps
+keys: xxuu
+|abcd
+
+== C-r redoes
+keys: xu<C-r>
+|abc
+
+== redo cleared by new edit
+keys: xuX<C-r>
+|abcd
+
+== u twice past start
+keys: xuu
+|abc
+
+== dot repeats x
+keys: x.
+|abcd
+
+== dot repeats dw
+keys: dw.
+|a b c d
+
+== dot repeats insert
+keys: Afoo<Esc>j.
+|1
+|2
+
+== dot repeats cw
+keys: cwX<Esc>w.
+|aa bb cc
+
+== count dot
+keys: x3.
+|abcdef
+
+== U is undo line
+keys: xxU
+|abcd
+
+== an insert that changes nothing is no undo step
+keys: ddi<Esc>u
+|one
+|two
+
+== undo and redo a change in the middle
+keys: jddjp<C-r>uu<C-r>
+|one
+|two
+|three
+|four

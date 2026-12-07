@@ -3,15 +3,21 @@
 
 local term = require("term")
 
-local S      = require("vim.state")
-local cfg    = require("vim.config")
+-- OpenOS keeps required modules until reboot. Drop openvim's own, so a reinstalled copy loads
+-- on the next start and the memory comes back when the editor exits.
+local function unloadModules()
+    for name in pairs(package.loaded) do
+        if name:match("^vim%.") then package.loaded[name] = nil end
+    end
+end
+unloadModules()
+
+local S = require("vim.state")
+local cfg = require("vim.config")
 local render = require("vim.render")
-local fio    = require("vim.fileio")
-local normal = require("vim.normal")
-local insert = require("vim.insert")
-local visual = require("vim.visual")
-local cmd    = require("vim.command")
-local edit   = require("vim.edit")
+local fio = require("vim.fileio")
+local input = require("vim.input")
+local edit = require("vim.edit")
 
 local function main(args)
     -- Reset all state so reopening in the same OC session works correctly.
@@ -22,50 +28,102 @@ local function main(args)
     -- Try to load user vimrc on startup.
     pcall(cfg.loadVimrc, "/home/.vimrc")
     pcall(cfg.loadVimrc, "/etc/vim/vimrc")
+    require("vim.plugin").startup()
 
-    if args and args[1] then
-        fio.cmdOpen(args[1])
-    else
-        S.message = "openvim  :e <file> open  :q quit  /pat search  Ctrl+[ normal"
+    -- openvim [--set opt]... [--cmd ':cmd']... [--config pastebin:id] [file]: --set before
+    -- the file opens, --cmd after it (as Vim's -c).
+    local command = require("vim.command")
+    local file, cmds, config = nil, {}, nil
+    local i = 1
+    while args[i] do
+        local a = args[i]
+        if (a == "--set" or a == "--cmd" or a == "-c" or a == "--config") and args[i + 1] then
+            local v = args[i + 1]
+            if a == "--set" then
+                local ok, err = pcall(command.set, v)
+                if not ok then
+                    S.message, S.messageErr = tostring(err), true
+                end
+            elseif a == "--config" then
+                config = v
+            else
+                cmds[#cmds + 1] = v
+            end
+            i = i + 2
+        else
+            file = a
+            i = i + 1
+        end
     end
+    if file then
+        fio.cmdOpen(file)
+    else
+        S.message = "openvim  :e <file> open  :q quit  :help keys  Ctrl+[ normal"
+    end
+    for _, c in ipairs(cmds) do
+        local ok, err = pcall(command.execCommand, (c:gsub("^:", "")))
+        if not ok then
+            S.message, S.messageErr = tostring(err), true
+        end
+    end
+    if config then pcall(command.source, config) end
 
+    -- The shell's colours, given back at exit: the renderer leaves the GPU in its own.
+    local gpu = require("component").gpu
+    local fg0, bg0 = gpu.getForeground(), gpu.getBackground()
     term.clear()
 
     while S.running do
         render.render()
 
-        local evType, _, a1, a2, a3 = term.pull()
+        -- Keys that may start a longer mapping wait 'timeoutlen' for the next key.
+        local evType, _, a1, a2, a3
+        if input.waiting() then
+            evType, _, a1, a2, a3 = term.pull(cfg.cfg.timeoutLen / 1000)
+        else
+            evType, _, a1, a2, a3 = term.pull()
+        end
 
-        if evType == "key_down" then
-            local char
-            if type(a1) == "number" and a1 >= 32 then char = string.char(a1) end
-
-            -- For insert mode, try unicode.char for high codepoints.
-            local uchar = char
-            if S.mode == "insert" and type(a1) == "number" and a1 > 127 then
-                local ok, unicode = pcall(require, "unicode")
-                if ok then uchar = unicode.char(a1) end
+        if evType == nil and input.waiting() then
+            local ok, err = pcall(input.timeout)
+            if not ok then S.message = tostring(err) end
+            edit.clampCursor()
+        elseif evType == "key_down" then
+            S.message, S.messageErr = "", false
+            local tok = input.token(a1, a2)
+            if tok then
+                local ok, err = pcall(function()
+                    input.feed(tok)
+                    edit.clampCursor()
+                end)
+                if not ok then S.message = tostring(err) end
             end
-
-            S.message = ""
-
+        elseif evType == "openvim_ctl" then
+            -- vimctl: set <option> [value] | cmd <ex command>
             local ok, err = pcall(function()
-                if     S.mode == "normal"  then normal.normalKey(char, a2)
-                elseif S.mode == "insert"  then insert.insertKey(uchar or char, a2)
-                elseif S.mode == "command" then cmd.commandKey(char, a2)
-                elseif S.mode == "visual"  then visual.visualKey(char, a2)
-                elseif S.mode == "search"  then cmd.searchKey(char, a2)
+                if a1 == "set" then
+                    command.set(a3 ~= nil and (tostring(a2) .. "=" .. tostring(a3)) or tostring(a2))
+                elseif a1 == "cmd" then
+                    command.execCommand((tostring(a2):gsub("^:", "")))
+                else
+                    error("unknown request " .. tostring(a1), 0)
                 end
                 edit.clampCursor()
             end)
-
+            if not ok then
+                S.message, S.messageErr = "vimctl: " .. tostring(err), true
+            end
+        elseif evType == "clipboard" then
+            local ok, err = pcall(function()
+                input.paste(a1)
+                edit.clampCursor()
+            end)
             if not ok then S.message = tostring(err) end
-
         elseif evType == "touch" then
             -- a1 = screen x, a2 = screen y, a3 = mouse button (0 = left)
             -- Only move cursor on left-click; right-click is ignored.
             if a3 == 0 then
-                local nw   = cfg.numWidth()
+                local nw = cfg.numWidth()
                 local newY = a2 + S.scrollY
                 local newX = a1 - nw + S.scrollX
 
@@ -84,11 +142,8 @@ local function main(args)
 
                 -- A click in visual mode extends the selection.
                 -- In other modes it just repositions.
-                if S.mode ~= "visual" then
-                    S.message = ""
-                end
+                if S.mode ~= "visual" then S.message = "" end
             end
-
         elseif evType == "scroll" then
             -- a3: +1 scroll up (cursor up), -1 scroll down (cursor down)
             S.cy = math.max(1, math.min(#S.buf, S.cy - a3 * 3))
@@ -96,9 +151,13 @@ local function main(args)
         end
     end
 
+    gpu.setForeground(fg0)
+    gpu.setBackground(bg0)
     term.clear()
     term.setCursor(1, 1)
 end
 
 local args = { ... }
-main(args)
+local ok, err = xpcall(main, debug.traceback, args) -- keep the traceback for the shell
+unloadModules()
+if not ok then error(err, 0) end

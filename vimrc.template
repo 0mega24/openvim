@@ -51,6 +51,24 @@
 " set scrolloff=8
 
 
+" --- Side scroll --------------------------------------------------------------
+
+" Columns to scroll when the cursor leaves the side of the screen.
+" 0 jumps half a screen (Vim, fewer redraws); 1 scrolls one column (Neovim).
+" set sidescroll=0
+" set sidescroll=1
+
+
+" --- Status line and colours --------------------------------------------------
+
+" Your own status bar: %f file, %m [+], %y [type], %M mode, %l line, %c column,
+" %L lines, %p percent, %= left|right split. Write a space as "\ ".
+" set statusline=%M\ %f%m%=%l/%L\ %p%%
+
+" Colours that a tier 2 GPU (16 colours) shows well.
+" colorscheme tier2
+
+
 " --- Syntax highlighting ------------------------------------------------------
 
 " Force a particular syntax mode regardless of file extension.
@@ -61,6 +79,26 @@
 " set syntax=auto
 " set syntax=lua
 " set syntax=text
+
+
+" --- Key mappings -------------------------------------------------------------
+
+" Map keys to other keys. nnoremap works in normal mode, vnoremap in visual mode,
+" inoremap in insert mode; the "nore" forms do not map the result again (use them
+" unless you want that). <leader> is the key set by mapleader (default \).
+" Key names: <CR> <Esc> <BS> <Tab> <Space> <Up> <Down> <Left> <Right> <C-x> <lt> (a <).
+"
+" let mapleader = " "
+" nnoremap <leader>w :w<CR>
+" nnoremap <leader>q :q<CR>
+" inoremap jk <Esc>
+" nnoremap Y y$
+" vnoremap > >gv
+"
+" A mapping can run Lua; S is the editor state:
+" nnoremap <leader>t :lua S.message = os.date()<CR>
+"
+" :nunmap {lhs} removes a mapping; :map lists how many there are.
 
 
 " --- Example: config tuned for writing Lua on a small OC screen --------------

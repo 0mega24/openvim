@@ -1,0 +1,214 @@
+insert: i inserts before
+insert: a appends after
+insert: A appends at end
+insert: I inserts at first non-blank
+insert: o opens below
+insert: O opens above
+insert: o keeps indent
+insert: Esc moves left
+insert: typing stays in insert
+insert: Enter splits
+insert: Enter keeps indent
+insert: BS deletes back
+insert: BS joins lines
+insert: Del deletes forward
+insert: Tab inserts spaces
+insert: C-w deletes a word
+insert: C-u deletes to line start
+insert: arrows move in insert
+insert: 3i repeats insert
+insert: count o repeats lines
+map: nnoremap runs the keys
+map: count before a mapping
+map: nmap is mapped again
+map: nnoremap is not mapped again
+map: leader
+map: mapping to an ex command
+map: inoremap jk leaves insert
+map: insert key that starts no mapping
+map: vnoremap
+map: nunmap
+map: dot repeats the mapped change
+map: macro holds the typed keys
+map: insert key waits, then times out to its own mapping
+map: insert prefix of a longer mapping times out unmapped
+map: normal mapping that starts a longer one runs after the timeout
+map: longest mapping runs, the rest is read again
+marks: a mark moves down when a line is added above
+marks: a mark moves up when a line above is deleted
+marks: a mark on a deleted line is gone
+marks: a range from a mark after a line is added
+marks: undo moves the mark back
+marks: a mark set after a change does not move again
+motion: l moves right
+motion: h stops at column 1
+motion: w next word
+motion: 2w counts
+motion: w over punctuation
+motion: W next WORD
+motion: b back a word
+motion: e word end
+motion: $ line end
+motion: 0 line start
+motion: ^ first non-blank
+motion: j down
+motion: j keeps column
+motion: j clamps to short line
+motion: G last line
+motion: gg first line
+motion: 2G line number
+motion: f finds a char
+motion: t stops before a char
+motion: ; repeats f
+motion: % jumps to the matching bracket
+operator: x deletes a char
+operator: 3x
+operator: x at line end moves left
+operator: dw
+operator: d2w
+operator: 2dw
+operator: de
+operator: db
+operator: d$
+operator: D
+operator: d0
+operator: dd
+operator: 2dd
+operator: dj
+operator: dk
+operator: dG
+operator: dgg
+operator: dd last line moves up
+operator: dfx
+operator: dtx
+operator: cw
+operator: cc
+operator: C
+operator: s
+operator: S
+operator: yw then P
+operator: yy then p
+operator: yy then P
+operator: Y then p
+operator: dd then p
+operator: x then p swaps
+operator: 3p
+operator: r replaces a char
+operator: 3r
+operator: J joins lines
+operator: J strips indent
+operator: 3J
+operator: ~ toggles case
+operator: >> indents
+operator: << dedents
+operator: d on empty buffer
+operator: dot repeats a delete to a search
+paste: paste in insert mode
+paste: paste lines in insert mode keeps their indent
+paste: paste in normal mode goes after the cursor
+paste: paste lines in normal mode
+paste: paste is one undo step in normal mode
+paste: paste that ends in a line break
+register: yank goes to "0, a delete does not change it
+register: line deletes shift "1 to "2
+register: a small delete goes to "-, not "1
+register: a delete over a line break goes to "1
+register: a delete with % goes to "1 even in one line
+register: a named delete also goes to "1
+register: a named small delete does not go to "-
+register: a named yank does not change "0
+register: black hole changes no register
+register: nine deletes keep the last nine
+search: / finds forward
+search: / wraps around
+search: n repeats
+search: N goes back
+search: ? finds backward
+search: * searches word
+search: # searches word back
+search: d/ deletes to match
+search: :s substitutes first
+search: :s g flag
+search: :%s all lines
+search: :3 goes to line
+search: :d deletes line
+search: :2,3d range delete
+search: :g deletes matching lines
+search: :m moves a line
+search: :t copies a line
+search: :norm runs keys
+search: :sort
+search: Esc cancels :
+textobj: diw
+textobj: daw
+textobj: ciw
+textobj: di"
+textobj: da"
+textobj: ci(
+textobj: di{
+textobj: dap
+textobj: yi( then P
+textobj: named register yank and paste
+textobj: named register append
+textobj: black hole register
+textobj: mark and jump
+textobj: backtick mark keeps column
+textobj: macro record and play
+textobj: macro with count
+textobj: @@ repeats macro
+textobj: R replace mode
+textobj: C-a increments
+textobj: C-x decrements
+textobj: gu lowercases
+textobj: gU uppercases
+textobj: g~ toggles
+textobj: xp in middle
+textobj: ddp swaps lines
+textobj: ge previous word end
+textobj: H top of screen
+textobj: { previous paragraph
+textobj: } next paragraph
+undo: u undoes x
+undo: u undoes dd
+undo: u undoes insert
+undo: u undoes in steps
+undo: C-r redoes
+undo: redo cleared by new edit
+undo: u twice past start
+undo: dot repeats x
+undo: dot repeats dw
+undo: dot repeats insert
+undo: dot repeats cw
+undo: count dot
+undo: U is undo line
+undo: an insert that changes nothing is no undo step
+undo: undo and redo a change in the middle
+visual: v enters visual
+visual: v d deletes selection
+visual: v y yanks
+visual: v across lines d
+visual: v c changes
+visual: v Esc leaves
+visual: v x deletes
+visual: v ~ toggles case
+visual: v > indents
+visual: v o swaps ends
+visual: V d deletes lines
+visual: V y p
+visual: C-v block d
+visual: gv reselects
+visual: block I inserts on every line
+visual: block I skips lines that do not reach the block
+visual: block A appends after the block
+visual: block A pads short lines
+visual: block $A appends at each line end
+visual: block c changes every line
+visual: block c skips lines that do not reach the block
+visual: block I is one undo step
+visual: dot repeats a linewise visual delete
+visual: dot repeats a charwise visual delete
+visual: dot repeats a visual change
+visual: dot repeats a block delete
+visual: dot repeats a visual indent
+visual: dot repeats a visual uppercase
+visual: dot repeats a charwise visual delete over lines

@@ -1,0 +1,145 @@
+# Visual mode: charwise v, linewise V, block C-v, and operators on a selection.
+
+== v enters visual
+keys: vl
+|abcdef
+
+== v d deletes selection
+keys: vlld
+|abcdef
+
+== v y yanks
+keys: vlly$p
+|abcdef
+
+== v across lines d
+keys: vjd
+|abc
+|def
+|ghi
+
+== v c changes
+keys: vecnew<Esc>
+|foo bar
+
+== v Esc leaves
+keys: vl<Esc>
+|abc
+
+== v x deletes
+keys: vlx
+|abcdef
+
+== v ~ toggles case
+keys: vll~
+|abcdef
+
+== v > indents
+keys: vj>
+|a
+|b
+
+== v o swaps ends
+keys: vllohd
+|abcdef
+
+== V d deletes lines
+keys: Vjd
+|one
+|two
+|three
+
+== V y p
+keys: Vyp
+|one
+
+== C-v block d
+keys: <C-v>jld
+|abcd
+|efgh
+
+== gv reselects
+keys: vl<Esc>gvd
+|abcdef
+
+== block I inserts on every line
+keys: <C-v>jjIab<Esc>
+|one
+|two
+|three
+
+== block I skips lines that do not reach the block
+keys: l<C-v>jjIX<Esc>
+|abc
+|a
+|abc
+
+== block A appends after the block
+keys: <C-v>jlAX<Esc>
+|abcd
+|efgh
+
+== block A pads short lines
+keys: ll<C-v>jjAX<Esc>
+|abcd
+|a
+|abcd
+
+== block $A appends at each line end
+keys: <C-v>j$AX<Esc>
+|ab
+|abcd
+
+== block c changes every line
+keys: l<C-v>jlcX<Esc>
+|abcd
+|efgh
+
+== block c skips lines that do not reach the block
+keys: ll<C-v>jjcX<Esc>
+|abcd
+|a
+|abcd
+
+== block I is one undo step
+keys: <C-v>jIX<Esc>u
+|ab
+|cd
+
+== dot repeats a linewise visual delete
+keys: Vjd.
+|1
+|2
+|3
+|4
+|5
+
+== dot repeats a charwise visual delete
+keys: vlld.
+|abcdefgh
+
+== dot repeats a visual change
+keys: vlcX<Esc>w.
+|ab cd ef
+
+== dot repeats a block delete
+keys: <C-v>jld.
+|abcdef
+|ghijkl
+
+== dot repeats a visual indent
+keys: Vj>j.
+|a
+|b
+|c
+
+== dot repeats a visual uppercase
+keys: vlUw.
+|ab cd
+
+== dot repeats a charwise visual delete over lines
+keys: lvjd.
+|abcd
+|efgh
+|ijkl
+|mnop

@@ -1,0 +1,63 @@
+# Numbered registers "0-"9 and the small delete register "-.
+
+== yank goes to "0, a delete does not change it
+keys: yyjdd"0p
+|one
+|two
+|three
+
+== line deletes shift "1 to "2
+keys: ddjdd"2p
+|one
+|two
+|three
+|four
+
+== a small delete goes to "-, not "1
+keys: ddx"1p"-p
+|one
+|two
+
+== a delete over a line break goes to "1
+keys: lvjd"1P
+|abc
+|def
+|ghi
+
+== a delete with % goes to "1 even in one line
+keys: f(d%"1p
+|a(b)c
+
+== a named delete also goes to "1
+keys: "add"1p
+|one
+|two
+
+== a named small delete does not go to "-
+keys: x"bx"-p
+|abcd
+
+== a named yank does not change "0
+keys: yyj"ayy"0p
+|one
+|two
+
+== black hole changes no register
+keys: yyj"_dd"0p
+|one
+|two
+|three
+
+== nine deletes keep the last nine
+keys: dddddddddddddddddddd"9p
+|1
+|2
+|3
+|4
+|5
+|6
+|7
+|8
+|9
+|10
+|11
