@@ -113,14 +113,6 @@ function M.joinLines(row)
     syn.markBufDirty(row)
 end
 
-function M.deleteLine(row)
-    if #S.buf == 1 then S.buf[1]=""; syn.markBufDirty(1); return end
-    table.remove(S.buf, row)
-    if S.cy > #S.buf then S.cy=#S.buf end
-    S.modified = true
-    syn.markBufDirty(row)
-end
-
 -- Delete character range: (r1,c1) inclusive to (r2,c2) exclusive.
 function M.deleteCharRange(r1, c1, r2, c2)
     if r1 > r2 or (r1==r2 and c1>=c2) then return end
