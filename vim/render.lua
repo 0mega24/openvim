@@ -87,8 +87,9 @@ local function addCell(layer, fg, bg, x, row, text)
     list[#list+1] = { x, row, text }
 end
 
--- One-character cells of one colour in the same column on rows that follow each other (the
--- column a side scroll shows, the colour column) draw as one vertical set.
+-- Cells of one colour in the same column on rows that follow each other draw with one call:
+-- one-character cells (the colour column, a one-column side scroll) as a vertical set, blank
+-- cells of one width (a side scroll strip, empty rows) as a fill.
 local function drawLayer(layer)
     table.sort(layer.keys)
     for _, key in ipairs(layer.keys) do
@@ -105,7 +106,14 @@ local function drawLayer(layer)
         while i <= n do
             local c = cells[i]
             local j = i
-            if #c[3] == 1 then
+            local blank = #c[3] > 1 and not c[3]:find("%S")
+            if blank then -- blank cells of one width stacked in rows: one fill
+                while j < n do
+                    local d = cells[j + 1]
+                    if d[1] ~= c[1] or d[2] ~= c[2] + (j + 1 - i) or d[3] ~= c[3] then break end
+                    j = j + 1
+                end
+            elseif #c[3] == 1 then
                 while j < n do
                     local d = cells[j + 1]
                     if d[1] ~= c[1] or d[2] ~= c[2] + (j + 1 - i) or #d[3] ~= 1 then break end
@@ -113,6 +121,7 @@ local function drawLayer(layer)
                 end
             end
             if j == i then gpu.set(c[1], c[2], c[3])
+            elseif blank then gpu.fill(c[1], c[2], #c[3], j - i + 1, " ")
             else
                 local col = {}
                 for k = i, j do col[#col + 1] = cells[k][3] end
