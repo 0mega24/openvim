@@ -43,6 +43,35 @@ local function redrawGutter(nw, startRow, endRow)
     end
 end
 
+-- Draws the coloured tokens of line[fromCol..toCol] over text already drawn in SYN.normal.
+-- A colour change costs twice a set, so: one change per colour, and tokens of one colour
+-- that only spaces separate join into one set (a space looks the same in any colour).
+local function drawTokens(row, line, segs, fromCol, toCol, nw, lineBg)
+    local normal = syn.SYN.normal
+    local runs, colors = {}, {}
+    for _, seg in ipairs(segs) do
+        local s = math.max(seg.col, fromCol)
+        local e = math.min(seg.col + #seg.text - 1, toCol)
+        if seg.color ~= normal and s <= e then
+            local list = runs[seg.color]
+            if not list then
+                list = {}
+                runs[seg.color] = list
+                colors[#colors+1] = seg.color
+            end
+            local last = list[#list]
+            if last and not line:sub(last[2]+1, s-1):find("%S") then last[2] = e
+            else list[#list+1] = { s, e } end
+        end
+    end
+    for _, color in ipairs(colors) do
+        setColor(color, lineBg)
+        for _, r in ipairs(runs[color]) do
+            gpu.set(nw + r[1] - S.scrollX, row, line:sub(r[1], r[2]))
+        end
+    end
+end
+
 local function drawLineContent(row, bufRow, nw, tw, synType)
     if bufRow > #S.buf then
         setColor(0x3a3a6a, 0x000000)
@@ -55,18 +84,10 @@ local function drawLineContent(row, bufRow, nw, tw, synType)
     local line     = S.buf[bufRow]
 
     if synType == "lua" then
-        local segs = syn.segments(bufRow)
         setColor(SYN.normal, lineBg)
         local raw = line:sub(S.scrollX+1, S.scrollX+tw)
         gpu.set(nw+1, row, raw..string.rep(" ", tw-#raw))
-        for _, seg in ipairs(segs) do
-            local vbs = math.max(seg.col, S.scrollX+1)
-            local vbe = math.min(seg.col+#seg.text-1, S.scrollX+tw)
-            if vbs <= vbe then
-                setColor(seg.color, lineBg)
-                gpu.set(nw+vbs-S.scrollX, row, seg.text:sub(vbs-seg.col+1, vbe-seg.col+1))
-            end
-        end
+        drawTokens(row, line, syn.segments(bufRow), S.scrollX+1, S.scrollX+tw, nw, lineBg)
     else
         setColor(0xffffff, lineBg)
         local raw = line:sub(S.scrollX+1, S.scrollX+tw)
@@ -133,15 +154,7 @@ local function drawLineStrip(row, bufRow, nw, fromBufCol, toBufCol, synType)
     gpu.set(scrX, row, raw..string.rep(" ", strW-#raw))
 
     if synType == "lua" then
-        local segs = syn.segments(bufRow)
-        for _, seg in ipairs(segs) do
-            local vbs = math.max(seg.col, fromBufCol)
-            local vbe = math.min(seg.col+#seg.text-1, toBufCol)
-            if vbs <= vbe then
-                setColor(seg.color, lineBg)
-                gpu.set(nw+vbs-S.scrollX, row, seg.text:sub(vbs-seg.col+1, vbe-seg.col+1))
-            end
-        end
+        drawTokens(row, line, syn.segments(bufRow), fromBufCol, toBufCol, nw, lineBg)
     end
 
     local cc = cfg.cfg.colorColumn
