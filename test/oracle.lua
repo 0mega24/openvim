@@ -13,11 +13,12 @@ local function play(case)
     -- those an earlier case typed (map.txt) are cleared, and the leader is the default.
     vim.cmd("mapclear | mapclear!")
     vim.g.mapleader = nil
-    local buf = api.nvim_create_buf(true, false)
-    api.nvim_win_set_buf(0, buf)
-    vim.bo[buf].undolevels = -1 -- the setup must not be undoable
-    api.nvim_buf_set_lines(buf, 0, -1, false, case.lines)
-    vim.bo[buf].undolevels = 1000
+    -- The case is opened from a file, as a player opens one: a buffer filled through the
+    -- API keeps that fill as the line U restores (see spec/decisions/0003).
+    local path = vim.fn.tempname()
+    vim.fn.writefile(case.lines, path)
+    vim.cmd("edit! " .. vim.fn.fnameescape(path))
+    local buf = api.nvim_get_current_buf()
     for reg in ('"0123456789-abcdefghijklmnopqrstuvwxyz'):gmatch(".") do vim.fn.setreg(reg, {}) end
     api.nvim_win_set_cursor(0, { 1, 0 })
 
@@ -34,6 +35,7 @@ local function play(case)
     api.nvim_feedkeys(toNormal, "xt", false) -- back to Normal from any mode, for the next case
     vim.cmd("enew!")
     api.nvim_buf_delete(buf, { force = true })
+    os.remove(path)
     return cases.result(case.name, lines, pos[1], pos[2] + 1, mode)
 end
 
