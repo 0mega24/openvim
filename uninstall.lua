@@ -67,6 +67,7 @@ local CORE_FILES = {
     "/usr/lib/vim/command.lua",
     "/usr/lib/vim/view.lua",
     "/usr/lib/vim/colors.lua",
+    "/usr/lib/vim/colors/tier2.lua",
     "/usr/lib/vim/help.lua",
     "/usr/lib/vim/plugin.lua",
     "/usr/lib/vim/ftplugin/json.lua",
@@ -105,6 +106,8 @@ end
 removeFile("/usr/bin/openvim-uninstall")
 
 -- Clean up now-empty directories.
+removeDir("/usr/lib/vim/ftplugin")
+removeDir("/usr/lib/vim/colors")
 removeDir("/usr/lib/vim")
 removeDir("/etc/openvim")
 
