@@ -58,6 +58,7 @@ local FILES = {
     { "vim/help.lua",       "/usr/lib/vim/help.lua"          },
     { "vim/plugin.lua",     "/usr/lib/vim/plugin.lua"        },
     { "vim/ftplugin/json.lua", "/usr/lib/vim/ftplugin/json.lua" },
+    { "vim/ftplugin/csv.lua",  "/usr/lib/vim/ftplugin/csv.lua"  },
     { "vimrc.template",     "/etc/openvim/vimrc.template"    },
     { "uninstall.lua",      "/usr/bin/openvim-uninstall"     },
 }

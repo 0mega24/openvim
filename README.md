@@ -312,6 +312,7 @@ Loaded the first time a file of the type opens (by extension, or `:set ft=`).
 | Type | Commands and keys |
 |------|-------------------|
 | JSON (`.json`) | `:JsonCheck` checks the file and moves to the first error; `:JsonFormat [indent]` pretty-prints (key order and text kept); `:JsonMinify` writes one line. All take a range. Keys, strings, numbers and literals are highlighted. |
+| CSV (`.csv`, `.tsv`; `,` `;` or tab) | `:CsvAlign` pads the columns, `:CsvShrink` removes it; `:CsvSort {n}` sorts by column n below the header (numbers by value, `!` reverses, a range sorts those lines); `]c` / `<Tab>` and `[c` move by field; `:CsvColumn` names the column. Each column has its own colour. |
 
 ---
 

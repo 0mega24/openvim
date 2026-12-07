@@ -68,6 +68,7 @@ local CORE_FILES = {
     "/usr/lib/vim/help.lua",
     "/usr/lib/vim/plugin.lua",
     "/usr/lib/vim/ftplugin/json.lua",
+    "/usr/lib/vim/ftplugin/csv.lua",
     "/etc/openvim/vimrc.template",
 }
 

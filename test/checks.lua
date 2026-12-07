@@ -140,4 +140,38 @@ check("JSON is highlighted: keys, strings, numbers, literals", function()
     end
 end)
 
+-- -- CSV (openvim-flo.3) -------------------------------------------------------------
+
+check(":CsvAlign pads the columns, :CsvShrink takes it back", function()
+    local rows = { "name,qty,price", "apple,3,1.5", '"b, c",12,0.25' }
+    local st = t.play(rows, ":CsvAlign<CR>", "f.csv")
+    t.eq(table.concat(st.lines, "|"), 'name  ,qty,price|apple ,3  ,1.5|"b, c",12 ,0.25', "aligned")
+    st = t.play(rows, ":CsvAlign<CR>:CsvShrink<CR>", "f.csv")
+    t.eq(table.concat(st.lines, "|"), table.concat(rows, "|"), "shrunk")
+end)
+
+check(":CsvSort sorts by a column below the header, numbers by value", function()
+    local rows = { "name,qty", "a,10", "b,9", "c,100" }
+    local st = t.play(rows, ":CsvSort 2<CR>", "f.csv")
+    t.eq(table.concat(st.lines, "|"), "name,qty|b,9|a,10|c,100", "numeric")
+    st = t.play(rows, ":CsvSort! 1<CR>", "f.csv")
+    t.eq(table.concat(st.lines, "|"), "name,qty|c,100|b,9|a,10", "reverse")
+end)
+
+check("]c and [c move by field, :CsvColumn names it", function()
+    local st = t.play({ "id;name;city", '1;"x;y";Oslo' }, "j]c]c", "f.csv")
+    t.eq(st.col, 9, "two fields on, past the quoted ;")
+    st = t.play({ "id;name;city", '1;"x;y";Oslo' }, "j$[c:CsvColumn<CR>", "f.csv")
+    t.eq(st.col, 3, "back one field")
+    t.eq(st.message, "column 2: name", "column name")
+end)
+
+check("CSV columns are highlighted in turn", function()
+    local st = t.play({ "a,b,c" }, "", "f.csv")
+    local runs = st.colors:match("\n ([^\n]*)")
+    local n = 0
+    for _ in runs:gmatch("%d+:%x+/%x+") do n = n + 1 end
+    assert(n >= 4, "want a colour per column: " .. runs)
+end)
+
 return list
