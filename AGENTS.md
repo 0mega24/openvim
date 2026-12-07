@@ -1,6 +1,6 @@
 # openvim
 
-A vim-like text editor for OpenComputers (Minecraft), in Lua, about 2,300 lines.
+A vim-like text editor for OpenComputers (Minecraft), in Lua, about 5,600 lines.
 Runs in OpenOS on a real or emulated OC computer (Ocelot Desktop). Status: in use; now hill-climbed
 on a measured score (docs/score.tsv).
 
@@ -36,16 +36,21 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs; `neovim`, the oracle;
 
 ## Folder map
 - `openvim.lua` - entry point and main loop (installed to /usr/bin/openvim).
-- `vim/` - editor modules (installed to /usr/lib/vim/): state, render, normal, insert, visual, command, motion, edit, syntax, fileio, config.
+- `vim/` - editor modules (installed to /usr/lib/vim/); `vim/ftplugin/` the JSON, CSV and Markdown
+  plugins; `vim/colors/` colour schemes. docs/architecture.md describes each module.
 - `install.lua`, `uninstall.lua`, `vimrc.template` - OC installer, uninstaller and sample config.
+  install.lua's file list is the one source: `programs.cfg` (OPPM) is generated from it.
+- `tools/` - `package.lua` (package lists), `demo.py` and `demo-files/` (README GIFs).
 - `test/` - host harness: `fake_oc.lua`, `keys.lua` (vim key notation), `cases.lua` (file format), `harness.lua`, `main.lua`, `oracle.lua`.
 - `test/cases/`, `test/expected/` - cases and their Neovim results (generated: edit cases, then `make oracle`).
-- `docs/` - progress, known issues, model routing, briefs, `score.tsv`.
+- `docs/` - user docs (`keys.md`, `plugins.md`), developer docs (`architecture.md`,
+  `development.md`), `media/` (demo GIFs), progress, known issues, model routing, briefs, `score.tsv`.
 - `spec/decisions/` - numbered decision records.
 
 ## Rules for this repo
 - Code must run on Lua 5.3 in OpenOS with no other libraries. Source files stay ASCII.
-- Install paths, `/home/.vimrc` and the ex command names in README.md are user-facing: changing them needs a decision record.
+- Install paths, `/home/.vimrc` and the ex command names in docs/keys.md are user-facing: changing them needs a decision record.
+- A change that shows on the screen: record the demos again (`make demos`, docs/development.md).
 - A change lands only if `make test` passes (no baseline case fails) and `make score` shows no worse
   render cost, unless the commit message says why the cost is worth it. Run `make baseline` after a
   change that makes more cases pass, in the same commit.

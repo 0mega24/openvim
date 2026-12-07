@@ -51,6 +51,24 @@
 " set scrolloff=8
 
 
+" --- Side scroll --------------------------------------------------------------
+
+" Columns to scroll when the cursor leaves the side of the screen.
+" 0 jumps half a screen (Vim, fewer redraws); 1 scrolls one column (Neovim).
+" set sidescroll=0
+" set sidescroll=1
+
+
+" --- Status line and colours --------------------------------------------------
+
+" Your own status bar: %f file, %m [+], %y [type], %M mode, %l line, %c column,
+" %L lines, %p percent, %= left|right split. Write a space as "\ ".
+" set statusline=%M\ %f%m%=%l/%L\ %p%%
+
+" Colours that a tier 2 GPU (16 colours) shows well.
+" colorscheme tier2
+
+
 " --- Syntax highlighting ------------------------------------------------------
 
 " Force a particular syntax mode regardless of file extension.
