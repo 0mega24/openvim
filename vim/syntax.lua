@@ -67,52 +67,59 @@ function M.tokenizeLua(line, ml)
         else push(1, len, color); return segs, ml end
     end
 
-    while i <= len do
+    -- Only coloured tokens become segments: the renderer draws the line in SYN.normal first.
+    local normal = SYN.normal
+    while true do
+        i = line:find("[%-\"'%[%w_%.]", i) -- the next character a token can start with
+        if not i then break end
         local ch = line:sub(i, i)
-        if ch == "-" and line:sub(i+1,i+1) == "-" then
-            if line:sub(i+2,i+3) == "[[" then
+        if ch == "-" then
+            if line:sub(i+1,i+1) ~= "-" then i = i + 1
+            elseif line:sub(i+2,i+3) == "[[" then
                 local e = line:find("]]", i+4, true)
                 if e then push(i,e+1,SYN.comment); i=e+2
                 else push(i,len,SYN.comment); return segs,"comment" end
             else push(i,len,SYN.comment); return segs,ml end
         elseif ch == '"' or ch == "'" then
-            local q, j = ch, i+1
-            while j <= len do
-                local c = line:sub(j,j)
-                if c == "\\" then j=j+2
-                elseif c == q then j=j+1; break
-                else j=j+1 end
+            local j, stop = i + 1, "[\\" .. ch .. "]"
+            while true do
+                local k = line:find(stop, j)
+                if not k then j = len + 1; break end
+                if line:sub(k,k) == "\\" then j = k + 2
+                else j = k + 1; break end
             end
+            if j > len + 1 then j = len + 1 end
             push(i,j-1,SYN.string); i=j
-        elseif ch == "[" and line:sub(i+1,i+1) == "[" then
-            local e = line:find("]]", i+2, true)
-            if e then push(i,e+1,SYN.string); i=e+2
-            else push(i,len,SYN.string); return segs,"string" end
-        elseif ch:match("%d") or (ch=="." and line:sub(i+1,i+1):match("%d")) then
-            local j = i
-            if line:sub(i,i+1):match("^0[xX]") then
-                j=j+2
-                while j<=len and line:sub(j,j):match("[%da-fA-F_]") do j=j+1 end
+        elseif ch == "[" then
+            if line:sub(i+1,i+1) ~= "[" then i = i + 1
             else
-                while j<=len and line:sub(j,j):match("[%d%.eE_]") do j=j+1 end
+                local e = line:find("]]", i+2, true)
+                if e then push(i,e+1,SYN.string); i=e+2
+                else push(i,len,SYN.string); return segs,"string" end
+            end
+        elseif ch:match("%d") or (ch=="." and line:sub(i+1,i+1):match("%d")) then
+            local j
+            if line:sub(i,i+1):match("^0[xX]") then
+                j = (select(2, line:find("^[%da-fA-F_]*", i+2))) + 1
+            else
+                j = (select(2, line:find("^[%d%.eE_]*", i))) + 1
                 if line:sub(j-1,j-1):match("[eE]") and line:sub(j,j):match("[%+%-]") then
-                    j=j+1
-                    while j<=len and line:sub(j,j):match("%d") do j=j+1 end
+                    j = (select(2, line:find("^%d*", j+1))) + 1
                 end
             end
             push(i,j-1,SYN.number); i=j
-        elseif ch:match("[%a_]") then
-            local j = i
-            while j<=len and line:sub(j,j):match("[%w_]") do j=j+1 end
+        elseif ch == "." then
+            i = i + 1
+        else
+            local j = (select(2, line:find("^[%w_]*", i))) + 1
             local word  = line:sub(i,j-1)
             local color = luaKeywords[word] and SYN.keyword
                        or luaBuiltins[word] and SYN.builtin
                        or ocApis[word]      and SYN.ocapi
                        or (line:sub(j,j)=="(") and SYN.func
-                       or SYN.normal
-            push(i,j-1,color); i=j
-        else
-            push(i,i,SYN.normal); i=i+1
+                       or normal
+            if color ~= normal then push(i,j-1,color) end
+            i=j
         end
     end
     return segs, ml
