@@ -21,9 +21,9 @@ function M.wordForward()
         while i <= #line and isSpace(line:sub(i,i)) do i=i+1 end
     end
     if i > #line and S.cy < #S.buf then
-        S.cy=S.cy+1; S.cx=1
+        S.cy=S.cy+1; S.cx=S.buf[S.cy]:find("%S") or 1
     else
-        S.cx = math.min(i, math.max(1,#line))
+        S.cx = i -- past the end only on the last line; normal mode clamps it back
     end
 end
 
@@ -65,9 +65,9 @@ function M.WORDForward()
     while i <= #line and not isSpace(line:sub(i,i)) do i=i+1 end
     while i <= #line and     isSpace(line:sub(i,i)) do i=i+1 end
     if i > #line and S.cy < #S.buf then
-        S.cy=S.cy+1; S.cx=1
+        S.cy=S.cy+1; S.cx=S.buf[S.cy]:find("%S") or 1
     else
-        S.cx = math.min(i, math.max(1,#line))
+        S.cx = i -- past the end only on the last line; normal mode clamps it back
     end
 end
 
@@ -219,15 +219,16 @@ local function searchFrom(pat, r, c, dir)
 end
 
 function M.searchNext(dir)
-    if not S.lastSearch then S.message="No previous search"; return end
+    if not S.lastSearch then S.message="No previous search"; return false end
     dir = dir or S.lastSearchDir
     local r, c = searchFrom(S.lastSearch, S.cy, S.cx, dir)
     if r then
         S.cy=r; S.cx=c
         S.message = dir..S.lastSearch
-    else
-        S.message = "Pattern not found: "..S.lastSearch
+        return true
     end
+    S.message = "Pattern not found: "..S.lastSearch
+    return false
 end
 
 function M.searchWord(forward)
@@ -236,11 +237,12 @@ function M.searchWord(forward)
     while s > 1 and line:sub(s-1,s-1):match("[%w_]") do s=s-1 end
     while j <= #line and line:sub(j,j):match("[%w_]") do j=j+1 end
     local word = line:sub(s, j-1)
-    if word == "" then S.message="No word under cursor"; return end
+    if word == "" then S.message="No word under cursor"; return false end
     S.lastSearch    = word
     S.lastSearchDir = forward and "/" or "?"
-    M.searchNext(S.lastSearchDir)
+    local found = M.searchNext(S.lastSearchDir)
     S.message = (forward and "/" or "?")..word
+    return found
 end
 
 return M

@@ -43,6 +43,7 @@ local REPO = "https://raw.githubusercontent.com/0mega24/openvim/" .. branch .. "
 local FILES = {
     { "openvim.lua",        "/usr/bin/openvim"               },
     { "vim/state.lua",      "/usr/lib/vim/state.lua"         },
+    { "vim/input.lua",      "/usr/lib/vim/input.lua"         },
     { "vim/config.lua",     "/usr/lib/vim/config.lua"        },
     { "vim/syntax.lua",     "/usr/lib/vim/syntax.lua"        },
     { "vim/render.lua",     "/usr/lib/vim/render.lua"        },

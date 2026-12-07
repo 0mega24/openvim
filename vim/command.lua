@@ -1,6 +1,5 @@
 local S        = require("vim.state")
 local syn      = require("vim.syntax")
-local keyboard = require("keyboard")
 
 local M = {}
 
@@ -103,45 +102,40 @@ function M.execCommand(cmd)
     end
 end
 
--- -- Command mode key handler --------------------------------------------------
+-- -- Command line keys -----------------------------------------------------------
 
-function M.commandKey(char, code)
-    local kb = keyboard
-    if kb.isControlDown() and code == kb.keys.lbracket then
-        S.mode="normal"; S.cmdline=""; S.message=""
-    elseif code == kb.keys.enter then
-        local cmd = S.cmdline
-        S.mode="normal"; S.cmdline=""
-        M.execCommand(cmd)
-    elseif code == kb.keys.back then
-        if #S.cmdline > 0 then S.cmdline=S.cmdline:sub(1,-2)
-        else S.mode="normal"; S.message="" end
-    elseif char and #char==1 and char:byte()>=32 then
-        S.cmdline = S.cmdline..char
+-- Edits S.cmdline; returns "enter", "cancel" or nil.
+local function lineKey(tok)
+    if tok == "<Esc>" then return "cancel" end
+    if tok == "<CR>" then return "enter" end
+    if tok == "<BS>" then
+        if #S.cmdline == 0 then return "cancel" end
+        S.cmdline = S.cmdline:sub(1, -2)
+    elseif #tok == 1 then
+        S.cmdline = S.cmdline .. tok
     end
 end
 
--- -- Search mode key handler ---------------------------------------------------
+function M.commandKey(tok)
+    local act = lineKey(tok)
+    if not act then return end
+    local cmd = S.cmdline
+    S.mode, S.cmdline = "normal", ""
+    if act == "enter" then M.execCommand(cmd) end
+end
 
-function M.searchKey(char, code)
-    local kb     = keyboard
-    local motion = require("vim.motion")
-    if kb.isControlDown() and code == kb.keys.lbracket then
-        S.mode="normal"; S.cmdline=""; S.message=""
-    elseif code == kb.keys.enter then
-        local pat = S.cmdline
-        S.mode="normal"; S.cmdline=""
-        if pat ~= "" then
-            S.lastSearch    = pat
-            S.lastSearchDir = S.searchDir
-            motion.searchNext(S.searchDir)
-        end
-    elseif code == kb.keys.back then
-        if #S.cmdline > 0 then S.cmdline=S.cmdline:sub(1,-2)
-        else S.mode="normal"; S.message="" end
-    elseif char and #char==1 and char:byte()>=32 then
-        S.cmdline = S.cmdline..char
+function M.searchKey(tok)
+    local act = lineKey(tok)
+    if not act then return end
+    local pat = S.cmdline
+    S.mode, S.cmdline = "normal", ""
+    local found = false
+    if act == "enter" and pat ~= "" then
+        S.lastSearch    = pat
+        S.lastSearchDir = S.searchDir
+        found = require("vim.motion").searchNext(S.searchDir)
     end
+    require("vim.normal").searchDone(found)
 end
 
 return M

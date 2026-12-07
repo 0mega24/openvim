@@ -102,17 +102,8 @@ local function drawLineContent(row, bufRow, nw, tw, synType)
     end
 
     if S.mode == "visual" then
-        local r1 = math.min(S.vy, S.cy)
-        local r2 = math.max(S.vy, S.cy)
-        local anchorFirst = S.vy < S.cy or (S.vy==S.cy and S.vx<=S.cx)
-        local c1 = anchorFirst and S.vx or S.cx
-        local c2 = anchorFirst and S.cx or S.vx
-        if bufRow >= r1 and bufRow <= r2 then
-            local ss, se
-            if r1==r2 then ss,se=math.min(c1,c2),math.max(c1,c2)
-            elseif bufRow==r1 then ss,se=c1,math.max(c1,#line)
-            elseif bufRow==r2 then ss,se=1,c2
-            else ss,se=1,math.max(1,#line) end
+        local ss, se = require("vim.visual").span(bufRow)
+        if ss then
             local vss = math.max(ss, S.scrollX+1)
             local vse = math.min(se, S.scrollX+tw)
             if vss <= vse then
@@ -165,17 +156,8 @@ local function drawLineStrip(row, bufRow, nw, fromBufCol, toBufCol, synType)
     end
 
     if S.mode == "visual" then
-        local r1 = math.min(S.vy, S.cy)
-        local r2 = math.max(S.vy, S.cy)
-        local anchorFirst = S.vy < S.cy or (S.vy==S.cy and S.vx<=S.cx)
-        local c1 = anchorFirst and S.vx or S.cx
-        local c2 = anchorFirst and S.cx or S.vx
-        if bufRow >= r1 and bufRow <= r2 then
-            local ss, se
-            if r1==r2 then ss,se=math.min(c1,c2),math.max(c1,c2)
-            elseif bufRow==r1 then ss,se=c1,math.max(c1,#line)
-            elseif bufRow==r2 then ss,se=1,c2
-            else ss,se=1,math.max(1,#line) end
+        local ss, se = require("vim.visual").span(bufRow)
+        if ss then
             local vss = math.max(ss, fromBufCol)
             local vse = math.min(se, toBufCol)
             if vss <= vse then

@@ -133,19 +133,6 @@ function M.deleteCharRange(r1, c1, r2, c2)
     syn.markBufDirty(r1)
 end
 
--- Yank character range into clipboard.
-function M.yankCharRange(r1, c1, r2, c2)
-    S.clipboard = {}
-    S.clipboardLine = false
-    if r1 == r2 then
-        S.clipboard[1] = S.buf[r1]:sub(c1, c2-1)
-    else
-        S.clipboard[1] = S.buf[r1]:sub(c1)
-        for i = r1+1, r2-1 do S.clipboard[#S.clipboard+1] = S.buf[i] end
-        S.clipboard[#S.clipboard+1] = S.buf[r2]:sub(1, c2-1)
-    end
-end
-
 -- Toggle case of n characters starting at (row, col).
 function M.toggleCase(row, col, n)
     local line = S.buf[row]
@@ -163,40 +150,113 @@ function M.toggleCase(row, col, n)
     syn.markBufDirty(row, false)
 end
 
--- -- Clipboard paste -----------------------------------------------------------
-
-function M.pasteAfter()
-    if #S.clipboard == 0 then return end
-    M.snapshot()
-    if S.clipboardLine then
-        for i,l in ipairs(S.clipboard) do table.insert(S.buf, S.cy+i, l) end
-        S.cy = S.cy+1
-    else
-        -- character paste: insert after cursor on same line
-        local line = S.buf[S.cy]
-        local ins  = table.concat(S.clipboard, "\n")
-        S.buf[S.cy] = line:sub(1,S.cx) .. ins .. line:sub(S.cx+1)
-        S.cx = S.cx + #ins
-        syn.markBufDirty(S.cy)
-    end
+-- o and O: opens a line below or above the cursor with the same indent (autoindent).
+function M.openLine(below)
+    local indent = S.buf[S.cy]:match("^%s*")
+    local row = below and S.cy + 1 or S.cy
+    table.insert(S.buf, row, indent)
+    S.cy, S.cx = row, #indent + 1
     S.modified = true
-    syn.markBufDirty()
+    syn.markBufDirty(row)
 end
 
-function M.pasteBefore()
-    if #S.clipboard == 0 then return end
+-- -- Text and registers --------------------------------------------------------
+
+function M.firstNonBlank(row)
+    local line = S.buf[row]
+    return line:find("%S") or math.max(1, #line)
+end
+
+local function split(text)
+    local lines = {}
+    for l in (text .. "\n"):gmatch("(.-)\n") do lines[#lines+1] = l end
+    return lines
+end
+
+-- Text from (r1,c1) to (r2,c2), both inclusive, as a list of lines.
+function M.getText(r1, c1, r2, c2)
+    if r1 == r2 then return { S.buf[r1]:sub(c1, c2) } end
+    local t = { S.buf[r1]:sub(c1) }
+    for r = r1+1, r2-1 do t[#t+1] = S.buf[r] end
+    t[#t+1] = S.buf[r2]:sub(1, c2)
+    return t
+end
+
+-- Inserts lines at (row, col): the first line joins the text before col, the last line
+-- the text after it. Returns the row and column of the last inserted character.
+function M.insertText(row, col, lines)
+    local line = S.buf[row]
+    local head, tail = line:sub(1, col-1), line:sub(col)
+    if #lines == 1 then
+        S.buf[row] = head .. lines[1] .. tail
+        return row, col + #lines[1] - 1
+    end
+    S.buf[row] = head .. lines[1]
+    for i = 2, #lines - 1 do table.insert(S.buf, row+i-1, lines[i]) end
+    local last = row + #lines - 1
+    table.insert(S.buf, last, lines[#lines] .. tail)
+    return last, #lines[#lines]
+end
+
+-- Stores text in the register the command named (S.reg) and in the unnamed register.
+-- "_ discards the text; "A to "Z append to "a to "z.
+function M.setReg(lines, linewise)
+    local name = S.reg
+    S.reg = nil
+    if name == "_" then return end
+    local entry = { lines = lines, line = linewise }
+    if name and name:match("^%u$") then
+        name = name:lower()
+        local old = S.regs[name]
+        if old then
+            local merged = {}
+            for _, l in ipairs(old.lines) do merged[#merged+1] = l end
+            if old.line or linewise then
+                for _, l in ipairs(lines) do merged[#merged+1] = l end
+            else
+                merged[#merged] = merged[#merged] .. lines[1]
+                for i = 2, #lines do merged[#merged+1] = lines[i] end
+            end
+            entry = { lines = merged, line = old.line or linewise }
+        end
+    end
+    if name and name:match("^%l$") then S.regs[name] = entry end
+    S.regs['"'] = entry
+end
+
+-- The register the command named (S.reg), or the unnamed one; nil if it is empty.
+function M.getReg()
+    local name = S.reg
+    S.reg = nil
+    if name and name ~= '"' then return S.regs[name:lower()] end
+    return S.regs['"']
+end
+
+-- p and P: puts the register n times after or before the cursor (below or above the
+-- line for linewise text). Returns false when the register is empty.
+function M.put(after, n)
+    local reg = M.getReg()
+    if not reg or #reg.lines == 0 then return false end
     M.snapshot()
-    if S.clipboardLine then
-        for i,l in ipairs(S.clipboard) do table.insert(S.buf, S.cy+i-1, l) end
+    if reg.line then
+        local at = after and S.cy or S.cy - 1
+        local first = at + 1
+        for _ = 1, n do
+            for _, l in ipairs(reg.lines) do at = at + 1; table.insert(S.buf, at, l) end
+        end
+        S.cy = first
+        S.cx = M.firstNonBlank(first)
     else
-        local line = S.buf[S.cy]
-        local ins  = table.concat(S.clipboard, "\n")
-        S.buf[S.cy] = line:sub(1,S.cx-1) .. ins .. line:sub(S.cx)
-        S.cx = S.cx + #ins - 1
-        syn.markBufDirty(S.cy)
+        local lines = reg.lines
+        if n > 1 then lines = split(table.concat(lines, "\n"):rep(n)) end
+        local len = #S.buf[S.cy]
+        local col = (after and len > 0) and S.cx + 1 or S.cx
+        local _, ec = M.insertText(S.cy, col, lines)
+        S.cx = (#lines == 1) and ec or col
     end
     S.modified = true
     syn.markBufDirty()
+    return true
 end
 
 return M

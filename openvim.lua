@@ -7,10 +7,7 @@ local S      = require("vim.state")
 local cfg    = require("vim.config")
 local render = require("vim.render")
 local fio    = require("vim.fileio")
-local normal = require("vim.normal")
-local insert = require("vim.insert")
-local visual = require("vim.visual")
-local cmd    = require("vim.command")
+local input  = require("vim.input")
 local edit   = require("vim.edit")
 
 local function main(args)
@@ -37,29 +34,15 @@ local function main(args)
         local evType, _, a1, a2, a3 = term.pull()
 
         if evType == "key_down" then
-            local char
-            if type(a1) == "number" and a1 >= 32 then char = string.char(a1) end
-
-            -- For insert mode, try unicode.char for high codepoints.
-            local uchar = char
-            if S.mode == "insert" and type(a1) == "number" and a1 > 127 then
-                local ok, unicode = pcall(require, "unicode")
-                if ok then uchar = unicode.char(a1) end
-            end
-
             S.message = ""
-
-            local ok, err = pcall(function()
-                if     S.mode == "normal"  then normal.normalKey(char, a2)
-                elseif S.mode == "insert"  then insert.insertKey(uchar or char, a2)
-                elseif S.mode == "command" then cmd.commandKey(char, a2)
-                elseif S.mode == "visual"  then visual.visualKey(char, a2)
-                elseif S.mode == "search"  then cmd.searchKey(char, a2)
-                end
-                edit.clampCursor()
-            end)
-
-            if not ok then S.message = tostring(err) end
+            local tok = input.token(a1, a2)
+            if tok then
+                local ok, err = pcall(function()
+                    input.feed(tok)
+                    edit.clampCursor()
+                end)
+                if not ok then S.message = tostring(err) end
+            end
 
         elseif evType == "touch" then
             -- a1 = screen x, a2 = screen y, a3 = mouse button (0 = left)

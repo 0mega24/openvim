@@ -1,111 +1,88 @@
 -- Shared mutable state for openvim; all modules require this table.
 local S = {}
 
-S.buf      = { "" }
-S.cx       = 1
-S.cy       = 1
-S.mode     = "normal"   -- normal | insert | command | visual | search
-S.filename = nil
-S.message  = ""
-S.cmdline  = ""
-S.scrollY  = 0
-S.scrollX  = 0
-S.running  = true
-S.modified = false
+S.MAX_UNDO = 100
 
-S.undoStack = {}
-S.redoStack = {}
-S.MAX_UNDO  = 100
-
-S.vx = 1
-S.vy = 1
-
-S.W     = 1
-S.H     = 1
-S.textH = 1
-
-S.clipboard     = {}
-S.clipboardLine = true   -- true = linewise yank/paste
-
--- normal-mode pending-operator state
-S.pendingG  = false
-S.pendingZ  = false   -- z prefix (zz/zt/zb)
-S.pendingZ2 = false   -- Z prefix (ZZ/ZQ)
-S.pendingD  = false
-S.pendingY  = false
-S.pendingC  = false
-S.count     = ""
-
--- last f/t/F/T for ; and , repeat
-S.lastFt = nil   -- { ftype="f"|"t"|"F"|"T", ch="x" }
-
--- search
-S.lastSearch    = nil
-S.lastSearchDir = "/"   -- '/' forward, '?' backward
-S.searchDir     = "/"   -- dir being entered right now
-
--- render bookkeeping
-S.prevScrollY = -1
-S.prevScrollX = 0
-S.prevCy      = 0
-S.prevNw      = -1
-S.prevMode    = "normal"
-S.bufDirty    = true
-S.mlCache     = {}
-S.dirtyFrom   = 1
-S.dirtyTo     = 0
-
--- GPU color cache
-S._curFg = -1
-S._curBg = -1
-
--- Reset all fields to initial values.
--- Called at the start of every main() invocation because OC caches
--- require() results -- without this, S.running stays false after the
--- first run and the editor soft-locks on every subsequent open.
+-- Sets every field to its start value. Called when the module loads and at the start of
+-- every main() invocation: OC caches require() results, so without this S.running stays
+-- false after the first run and the editor soft-locks on every later open.
 function S.reset()
-    S.buf           = { "" }
-    S.cx            = 1
-    S.cy            = 1
-    S.mode          = "normal"
-    S.filename      = nil
-    S.message       = ""
-    S.cmdline       = ""
-    S.scrollY       = 0
-    S.scrollX       = 0
-    S.running       = true
-    S.modified      = false
-    S.undoStack     = {}
-    S.redoStack     = {}
-    S.vx            = 1
-    S.vy            = 1
-    S.W             = 1
-    S.H             = 1
-    S.textH         = 1
-    S.clipboard     = {}
-    S.clipboardLine = true
-    S.pendingG      = false
-    S.pendingZ      = false
-    S.pendingZ2     = false
-    S.pendingD      = false
-    S.pendingY      = false
-    S.pendingC      = false
-    S.count         = ""
-    S.lastFt        = nil
+    S.buf      = { "" }
+    S.cx       = 1
+    S.cy       = 1
+    S.want     = nil      -- column that j/k/G keep (Vim's curswant); nil = S.cx
+    S.mode     = "normal" -- normal | insert | command | visual | search
+    S.filename = nil
+    S.message  = ""
+    S.cmdline  = ""
+    S.scrollY  = 0
+    S.scrollX  = 0
+    S.running  = true
+    S.modified = false
+
+    S.undoStack = {}
+    S.redoStack = {}
+
+    -- visual mode: anchor, kind ("v", "V" or "B" for block) and the last selection for gv
+    S.vx, S.vy   = 1, 1
+    S.vmode      = "v"
+    S.lastVisual = nil
+
+    S.W, S.H, S.textH = 1, 1, 1
+
+    -- registers: name -> { lines = {...}, line = linewise }; '"' is the unnamed register
+    S.regs = { ['"'] = { lines = {}, line = true } }
+    S.reg  = nil -- register named by the current command ("x), consumed by its yank or put
+    S.marks = {} -- name -> { row, col }
+
+    -- normal mode: keys of the command typed so far (tokens, see vim/input.lua)
+    S.keys = {}
+
+    -- insert mode: count and kind of the command that started it, and the keys typed,
+    -- so "3ifoo<Esc>" and "2ox<Esc>" can repeat the text; replace is true for R
+    S.insCount = 1
+    S.insKind  = "i"
+    S.insKeys  = {}
+    S.replace  = false
+
+    -- dot repeat: the last change ({ count, reg, keys }) and the keys of one in progress
+    S.lastChange = nil
+    S.dotKeys    = nil
+
+    -- macros (kept in registers as key text): the register being recorded, whether
+    -- the recording appends (qA), its keys so far, and the last macro played
+    S.recording    = nil
+    S.recordAppend = false
+    S.macroRec     = {}
+    S.lastMacro    = nil
+    S.replay       = 0     -- depth of macro/dot playback; played keys are not recorded again
+    S.inDot        = false -- true while . plays the last change: it must not replace it
+
+    -- last f/t/F/T for ; and , repeat: { ftype = "f"|"t"|"F"|"T", ch = "x" }
+    S.lastFt = nil
+
+    -- search
     S.lastSearch    = nil
-    S.lastSearchDir = "/"
-    S.searchDir     = "/"
-    S.prevScrollY   = -1
-    S.prevScrollX   = 0
-    S.prevCy        = 0
-    S.prevNw        = -1
-    S.prevMode      = "normal"
-    S.bufDirty      = true
-    S.mlCache       = {}
-    S.dirtyFrom     = 1
-    S.dirtyTo       = 0
-    S._curFg        = -1
-    S._curBg        = -1
+    S.lastSearchDir = "/" -- '/' forward, '?' backward
+    S.searchDir     = "/" -- direction being typed now
+    S.searchOp      = nil -- operator waiting for a / or ? motion (d/foo<CR>)
+
+    -- render bookkeeping
+    S.prevScrollY = -1
+    S.prevScrollX = 0
+    S.prevCy      = 0
+    S.prevNw      = -1
+    S.prevMode    = "normal"
+    S.bufDirty    = true
+    S.mlCache     = {}
+    S.dirtyFrom   = 1
+    S.dirtyTo     = 0
+
+    -- GPU color cache
+    S._curFg = -1
+    S._curBg = -1
 end
+
+S.reset()
 
 return S
