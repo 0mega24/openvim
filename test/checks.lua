@@ -93,4 +93,51 @@ check("an unknown capital command is an error", function()
     t.eq(st.message, "E492: Not an editor command: Nope", "message")
 end)
 
+-- -- JSON (openvim-flo.2) ------------------------------------------------------------
+
+check(":JsonFormat pretty-prints and keeps key order and text", function()
+    local st = t.play({ '{"b":1,"a":[true,null,"x\\"y"],"c":{},"d":[] ,"e":-1.5e3}' }, ":JsonFormat<CR>", "f.json")
+    t.eq(table.concat(st.lines, "\n"), table.concat({
+        "{",
+        '  "b": 1,',
+        '  "a": [',
+        "    true,",
+        "    null,",
+        '    "x\\"y"',
+        "  ],",
+        '  "c": {},',
+        '  "d": [],',
+        '  "e": -1.5e3',
+        "}" }, "\n"), "formatted")
+    st = t.play({ '{"a":[1,2]}' }, ":JsonFormat 4<CR>", "f.json")
+    t.eq(st.lines[2], '    "a": [', "indent 4")
+end)
+
+check(":JsonMinify writes one line", function()
+    local st = t.play({ "{", '  "a": [ 1, 2 ],', '  "b": "x y"', "}" }, ":JsonMinify<CR>", "f.json")
+    t.eq(table.concat(st.lines, "|"), '{"a":[1,2],"b":"x y"}', "minified")
+end)
+
+check(":JsonCheck finds the error and moves there", function()
+    local st = t.play({ "{", '  "a": 1,', '  "b" 2', "}" }, ":JsonCheck<CR>", "f.json")
+    t.eq(st.message, "JSON error at 3:7: expected ':'", "message")
+    t.eq(st.row .. ":" .. st.col, "3:7", "cursor")
+    st = t.play({ '{"a": [1, 2,]}' }, ":JsonCheck<CR>", "f.json")
+    t.eq(st.message, "JSON error at 1:13: expected a value", "trailing comma")
+    st = t.play({ '{"a": "x' }, ":JsonCheck<CR>", "f.json")
+    t.eq(st.message, "JSON error at 1:7: unterminated string", "string")
+    st = t.play({ '{"a": 1}' }, ":JsonCheck<CR>", "f.json")
+    t.eq(st.message, "JSON is valid", "valid")
+    st = t.play({ '{"a": 1} x' }, ":JsonCheck<CR>", "f.json")
+    t.eq(st.message, "JSON error at 1:10: text after the end", "trailing text")
+end)
+
+check("JSON is highlighted: keys, strings, numbers, literals", function()
+    local st = t.play({ '{"key": "val", "n": 12, "t": true}' }, "", "f.json")
+    local runs = st.colors:match("\n ([^\n]*)")
+    for _, want in ipairs({ "569cd6", "ce9178", "b5cea8", "4ec9b0" }) do
+        assert(runs:find(want, 1, true), "colour " .. want .. " missing in " .. runs)
+    end
+end)
+
 return list

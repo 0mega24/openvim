@@ -305,6 +305,16 @@ The API also has `syntax` and `filetype` (highlighting for a new file type), `cu
 
 ---
 
+## File-type Tools
+
+Loaded the first time a file of the type opens (by extension, or `:set ft=`).
+
+| Type | Commands and keys |
+|------|-------------------|
+| JSON (`.json`) | `:JsonCheck` checks the file and moves to the first error; `:JsonFormat [indent]` pretty-prints (key order and text kept); `:JsonMinify` writes one line. All take a range. Keys, strings, numbers and literals are highlighted. |
+
+---
+
 ## Status Bar
 
 ```
