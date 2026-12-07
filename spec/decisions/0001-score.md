@@ -15,7 +15,8 @@ matches what a player feels on a real OC computer.
 - Render cost: GPU milliseconds per key on a tier 3 machine, from the call costs in ocelot-brain
   (`set` 1/256, `fill` 1/128, `copy` 1/64, fg/bg 1/128; budget 1.5 per tick, 20 ticks/s), over the
   fixed scenarios in `test/main.lua` on a 160x50 screen.
-- Also recorded: GPU calls per key, host CPU ms per key, and the memory the editor's state
+- Also recorded: GPU calls per key, host CPU ms per key (the editor's Lua only: the fake GPU's
+  own time is left out since c8c9208), and the memory the editor's state
   holds at the end of a scenario (max over the scenarios). Until 2026-12-07 the last column
   also counted the fake GPU's screen and the loaded modules; values before the commit that
   changed it (perf/test "state KB") do not compare with those after it.
