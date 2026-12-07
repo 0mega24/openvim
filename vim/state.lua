@@ -22,6 +22,7 @@ function S.reset()
 
     S.undoStack = {}
     S.redoStack = {}
+    S.batchUndo = false -- see edit.snapshot
 
     -- visual mode: anchor, kind ("v", "V" or "B" for block) and the last selection for gv
     S.vx, S.vy   = 1, 1

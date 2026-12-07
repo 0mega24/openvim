@@ -238,9 +238,13 @@ function M.searchWord(forward)
     while j <= #line and line:sub(j,j):match("[%w_]") do j=j+1 end
     local word = line:sub(s, j-1)
     if word == "" then S.message="No word under cursor"; return false end
-    S.lastSearch    = word
+    -- Whole words only, searched from the start of the word under the cursor (like Vim).
+    S.lastSearch    = "%f[%w_]" .. word:gsub("%p", "%%%0") .. "%f[^%w_]"
     S.lastSearchDir = forward and "/" or "?"
+    local sx = S.cx
+    S.cx = s
     local found = M.searchNext(S.lastSearchDir)
+    if not found then S.cx = sx end
     S.message = (forward and "/" or "?")..word
     return found
 end

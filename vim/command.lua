@@ -3,12 +3,232 @@ local syn      = require("vim.syntax")
 
 local M = {}
 
+-- -- Ranges --------------------------------------------------------------------
+
+-- Reads one line address at s[i]: . $ N 'x, then +N / -N offsets ("+" alone is +1).
+-- Returns the row (nil when s[i] has no address) and the next position.
+local function readAddress(s, i)
+    local row
+    local c = s:sub(i, i)
+    if c == "." then
+        row, i = S.cy, i + 1
+    elseif c == "$" then
+        row, i = #S.buf, i + 1
+    elseif c:match("%d") then
+        local digits = s:match("^%d+", i)
+        row, i = tonumber(digits), i + #digits
+    elseif c == "'" then
+        local mark = S.marks[s:sub(i + 1, i + 1)]
+        if not mark then error("E20: Mark not set", 0) end
+        row, i = mark[1], i + 2
+    end
+    while true do
+        local sign, num = s:match("^([%+%-])(%d*)", i)
+        if not sign then break end
+        row = (row or S.cy) + (sign == "+" and 1 or -1) * (tonumber(num) or 1)
+        i = i + 1 + #num
+    end
+    return row, i
+end
+
+-- Reads a range at the start of s: %, a,b or a. Returns r1, r2 (nil if none) and the rest.
+local function readRange(s)
+    if s:sub(1, 1) == "%" then return 1, #S.buf, s:sub(2) end
+    local a, i = readAddress(s, 1)
+    if not a then return nil, nil, s end
+    if s:sub(i, i) == "," then
+        local b
+        b, i = readAddress(s, i + 1)
+        return a, b or a, s:sub(i)
+    end
+    return a, a, s:sub(i)
+end
+
+-- Runs f(row) on each row of r1..r2 while f may add or remove lines at the row it is on.
+local function eachRow(r1, r2, f)
+    local shift = 0
+    for row = r1, r2 do
+        local before = #S.buf
+        if row + shift >= 1 and row + shift <= #S.buf then f(row + shift) end
+        shift = shift + #S.buf - before
+    end
+end
+
+-- Runs body as one undo step (:g and :normal run many commands).
+local function batch(body)
+    require("vim.edit").snapshot()
+    S.batchUndo = true
+    local ok, err = pcall(body)
+    S.batchUndo = false
+    if not ok then error(err, 0) end
+end
+
+local function substitute(r1, r2, rest)
+    -- Split on unescaped delimiters: s/pat/repl/flags
+    local delim = rest:sub(1, 1)
+    local parts, cur, i = {}, {}, 2
+    while i <= #rest do
+        local ch = rest:sub(i, i)
+        if ch == "\\" and i < #rest then
+            cur[#cur + 1] = rest:sub(i + 1, i + 1); i = i + 2
+        elseif ch == delim then
+            parts[#parts + 1] = table.concat(cur); cur = {}; i = i + 1
+        else
+            cur[#cur + 1] = ch; i = i + 1
+        end
+    end
+    if #cur > 0 then parts[#parts + 1] = table.concat(cur) end
+    local pat, repl = parts[1] or "", parts[2] or ""
+    local all = (parts[3] or ""):find("g") ~= nil
+    local count, last = 0, nil
+    require("vim.edit").snapshot()
+    for row = r1, r2 do
+        local new, n = S.buf[row]:gsub(pat, repl, not all and 1 or nil)
+        if n > 0 then
+            S.buf[row] = new
+            count, last = count + n, row
+            syn.markBufDirty(row)
+        end
+    end
+    if last then
+        S.modified = true
+        S.cy, S.cx = last, require("vim.edit").firstNonBlank(last)
+    end
+    S.message = count .. " substitution(s)"
+end
+
+-- Commands that take a range: name -> function(r1, r2, arg, hasRange, bang).
+local RANGED = {}
+
+local function linewise(op)
+    return function(r1, r2)
+        require("vim.normal").applyOp(op, r1, 1, r2, #S.buf[r2], "line")
+    end
+end
+RANGED.d, RANGED.de, RANGED.del, RANGED.delete = linewise("d"), linewise("d"), linewise("d"), linewise("d")
+RANGED.y, RANGED.ya, RANGED.yank = linewise("y"), linewise("y"), linewise("y")
+
+RANGED.j = function(r1, r2)
+    S.cy = r1
+    require("vim.normal").join(math.max(2, r2 - r1 + 1), true)
+end
+RANGED.join = RANGED.j
+
+-- Moves or copies rows r1..r2 to below row dest (0 = above the first row).
+local function transfer(r1, r2, arg, move)
+    local dest = readAddress(arg, 1)
+    if not dest or dest < 0 or dest > #S.buf then error("E14: Invalid address", 0) end
+    if move and dest >= r1 and dest < r2 then error("E134: Cannot move a range of lines into itself", 0) end
+    require("vim.edit").snapshot()
+    local lines = {}
+    for r = r1, r2 do lines[#lines + 1] = S.buf[r] end
+    if move then
+        for _ = r1, r2 do table.remove(S.buf, r1) end
+        if dest >= r2 then dest = dest - #lines end
+    end
+    for k, l in ipairs(lines) do table.insert(S.buf, dest + k, l) end
+    S.cy = dest + #lines
+    S.cx = require("vim.edit").firstNonBlank(S.cy)
+    S.modified = true
+    syn.markBufDirty()
+end
+RANGED.m = function(r1, r2, arg) transfer(r1, r2, arg, true) end
+RANGED.mo, RANGED.move = RANGED.m, RANGED.m
+RANGED.t = function(r1, r2, arg) transfer(r1, r2, arg, false) end
+RANGED.co, RANGED.copy = RANGED.t, RANGED.t
+
+-- :g/pat/cmd runs cmd on each line that matches (:v and :g! on each that does not).
+local function global(r1, r2, arg, hasRange, bang, invert)
+    if not hasRange then r1, r2 = 1, #S.buf end
+    local delim = arg:sub(1, 1)
+    local pat, cmd = arg:match("^" .. delim:gsub("%p", "%%%0") .. "(.-)" .. delim:gsub("%p", "%%%0") .. "(.*)$")
+    if not pat then error("E476: Invalid command", 0) end
+    if bang then invert = not invert end
+    local plain = not pat:match("[%(%)%.%%%+%-%*%?%[%^%$]")
+    local rowsToRun = {}
+    for row = r1, r2 do
+        local ok, found = pcall(string.find, S.buf[row], pat, 1, plain)
+        if (ok and found ~= nil) ~= invert then rowsToRun[#rowsToRun + 1] = row end
+    end
+    if cmd == "" or #rowsToRun == 0 then return end
+    batch(function()
+        local shift = 0
+        for _, row in ipairs(rowsToRun) do
+            local before = #S.buf
+            S.cy = math.max(1, math.min(#S.buf, row + shift))
+            M.execCommand(cmd)
+            shift = shift + #S.buf - before
+        end
+    end)
+end
+RANGED.g = function(r1, r2, arg, hasRange, bang) global(r1, r2, arg, hasRange, bang, false) end
+RANGED.global = RANGED.g
+RANGED.v = function(r1, r2, arg, hasRange) global(r1, r2, arg, hasRange, false, true) end
+RANGED.vglobal = RANGED.v
+
+-- :normal keys runs the keys in normal mode on each line; an unfinished command ends.
+RANGED.norm = function(r1, r2, arg)
+    local input = require("vim.input")
+    local keys = input.parse(arg)
+    batch(function()
+        eachRow(r1, r2, function(row)
+            S.cy, S.cx, S.mode, S.keys = row, 1, "normal", {}
+            input.play(keys)
+            if S.mode ~= "normal" then input.play({ "<Esc>" }) end
+            S.keys = {}
+        end)
+    end)
+end
+RANGED.normal = RANGED.norm
+
+RANGED.sor = function(r1, r2, _, hasRange, bang)
+    if not hasRange then r1, r2 = 1, #S.buf end
+    require("vim.edit").snapshot()
+    local lines = {}
+    for r = r1, r2 do lines[#lines + 1] = S.buf[r] end
+    table.sort(lines, function(a, b) if bang then return a > b end return a < b end)
+    for k, l in ipairs(lines) do S.buf[r1 + k - 1] = l end
+    S.cy, S.cx = r1, 1
+    S.modified = true
+    syn.markBufDirty(r1)
+end
+RANGED.sort = RANGED.sor
+
+RANGED.s = function(r1, r2, arg) substitute(r1, r2, arg) end
+RANGED.substitute = RANGED.s
+
 -- -- Ex command execution ------------------------------------------------------
 
 function M.execCommand(cmd)
     cmd = cmd:match("^%s*(.-)%s*$")
     local fio = require("vim.fileio")
     local cfg = require("vim.config")
+
+    local r1, r2, rest = readRange(cmd)
+    local hasRange = r1 ~= nil
+    if hasRange then
+        if r1 > r2 then r1, r2 = r2, r1 end
+        if r1 < 1 or r2 > #S.buf then S.message = "E16: Invalid range"; return end
+    else
+        r1, r2 = S.cy, S.cy
+    end
+    rest = rest:match("^%s*(.-)$")
+    if rest == "" then -- :N goes to line N
+        if hasRange then S.cy, S.cx = r2, require("vim.edit").firstNonBlank(r2) end
+        return
+    end
+    local shift = rest:match("^[<>]+")
+    if shift then
+        for _ = 1, #shift do
+            require("vim.normal").applyOp(shift:sub(1, 1), r1, 1, r2, #S.buf[r2], "line")
+        end
+        return
+    end
+    local name, bang, arg = rest:match("^(%a+)(!?)%s*(.*)$")
+    local f = name and RANGED[name]
+    if f then return f(r1, r2, arg, hasRange, bang == "!") end
+    if hasRange then S.message = "E481: No range allowed"; return end
+    cmd = rest
 
     if cmd == "w" then
         fio.cmdSave()
@@ -53,50 +273,6 @@ function M.execCommand(cmd)
     elseif cmd:match("^set scrolloff=(%d+)$") or cmd:match("^set so=(%d+)$") then
         cfg.cfg.scrollOff = tonumber(cmd:match("(%d+)$"))
         S.message = "scrolloff="..cfg.cfg.scrollOff
-    elseif cmd:match("^%d+$") then
-        S.cy = math.max(1, math.min(#S.buf, tonumber(cmd))); S.cx=1
-    elseif cmd:match("^[%+%-]%d+$") then
-        S.cy = math.max(1, math.min(#S.buf, S.cy+tonumber(cmd))); S.cx=1
-    elseif cmd:match("^%%%s*s/") or cmd:match("^s/") then
-        -- :s/pat/repl/[g] or :%s/pat/repl/[g]
-        local global = cmd:sub(1,1) == "%"
-        local rest   = global and cmd:match("^%%%s*s/(.+)") or cmd:match("^s/(.+)")
-        if rest then
-            -- Split on unescaped /
-            local parts = {}
-            local i, len = 1, #rest
-            local cur = {}
-            while i <= len do
-                local ch = rest:sub(i,i)
-                if ch == "\\" and i < len then
-                    cur[#cur+1] = rest:sub(i+1,i+1); i=i+2
-                elseif ch == "/" then
-                    parts[#parts+1] = table.concat(cur); cur={}; i=i+1
-                else
-                    cur[#cur+1] = ch; i=i+1
-                end
-            end
-            if #cur > 0 then parts[#parts+1] = table.concat(cur) end
-            local pat  = parts[1] or ""
-            local repl = parts[2] or ""
-            local flags= parts[3] or ""
-            local allg = flags:find("g") ~= nil
-            local plain = not pat:match("[%(%)%.%%%+%-%*%?%[%^%$]")
-            local count = 0
-            local r1 = global and 1 or S.cy
-            local r2 = global and #S.buf or S.cy
-            for row = r1, r2 do
-                if allg then
-                    local new, n = S.buf[row]:gsub(pat, repl)
-                    if n > 0 then S.buf[row]=new; count=count+n; syn.markBufDirty(row) end
-                else
-                    local new, n = S.buf[row]:gsub(pat, repl, 1)
-                    if n > 0 then S.buf[row]=new; count=count+1; syn.markBufDirty(row) end
-                end
-            end
-            S.modified = count > 0 or S.modified
-            S.message = count.." substitution(s)"
-        end
     else
         S.message = "Unknown command: "..cmd
     end

@@ -4,7 +4,10 @@ local M   = {}
 
 -- -- Undo / redo ---------------------------------------------------------------
 
+-- Saves the buffer for undo. While S.batchUndo is set (:g, :normal over a range) the
+-- commands it runs share the one snapshot taken before them.
 function M.snapshot()
+    if S.batchUndo then return end
     local s = { buf={}, cx=S.cx, cy=S.cy }
     for i,l in ipairs(S.buf) do s.buf[i]=l end
     table.insert(S.undoStack, s)

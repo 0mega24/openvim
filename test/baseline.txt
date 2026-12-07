@@ -86,10 +86,19 @@ search: n repeats
 search: N goes back
 search: ? finds backward
 search: * searches word
+search: # searches word back
 search: d/ deletes to match
 search: :s substitutes first
 search: :s g flag
+search: :%s all lines
 search: :3 goes to line
+search: :d deletes line
+search: :2,3d range delete
+search: :g deletes matching lines
+search: :m moves a line
+search: :t copies a line
+search: :norm runs keys
+search: :sort
 search: Esc cancels :
 textobj: diw
 textobj: daw

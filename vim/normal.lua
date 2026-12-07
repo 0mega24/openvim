@@ -633,7 +633,7 @@ CMDS.P = function(n) return edit.put(false, n) end
 
 -- J joins n lines (at least two). With spaces (J) it drops the next line's indent and puts
 -- one space between, except after a blank or before ")". gJ joins as is.
-local function join(n, spaces)
+function M.join(n, spaces)
     local joins = math.max(1, n - 1)
     if S.cy >= #S.buf then return false end
     edit.snapshot()
@@ -659,8 +659,8 @@ local function join(n, spaces)
     S.modified = true
     syn.markBufDirty(S.cy)
 end
-CMDS.J = function(n) return join(n, true) end
-CMDS.gJ = function(n) return join(n, false) end
+CMDS.J = function(n) return M.join(n, true) end
+CMDS.gJ = function(n) return M.join(n, false) end
 
 CMDS.r = function(n, _, ch)
     local line = S.buf[S.cy]
