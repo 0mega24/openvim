@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score oc-install clean
+.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score oc-install demos clean
 
 # Every build and test runs at low CPU and IO priority, so the desktop stays usable while
 # worktrees build. LOWPRIO=0 turns it off (benchmarks).
@@ -56,6 +56,12 @@ score:
 oc-install:
 	@test -n "$(DRIVE)" || { echo "usage: make oc-install DRIVE=<workspace>/<drive address>"; exit 1; }
 	$(DEV) lua test/oc_install.lua "$(DRIVE)"
+
+# Record the README demos (docs/media/*.gif) on a running Ocelot (fork with the control port);
+# DRIVE as for oc-install. DEMOS=name... records only those.
+DEMOS ?=
+demos: oc-install
+	$(DEV) python3 tools/demo.py "$(DRIVE)" $(DEMOS)
 
 clean:
 	@echo "nothing to clean"
