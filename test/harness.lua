@@ -41,7 +41,9 @@ function M.play(lines, notation, filename, w, h)
     os.remove(file .. ".bak")
     if not ok then return nil, err end
 
-    local S = package.loaded["vim.state"]
+    -- openvim unloads its modules at exit, so a reinstall needs no reboot (OpenOS caches them).
+    assert(not package.loaded["vim.state"], "openvim left its modules loaded")
+    local S = fake.finalState
     return { lines = S.buf, row = S.cy, col = S.cx, mode = MODES[S.mode] or S.mode, message = S.message }
 end
 

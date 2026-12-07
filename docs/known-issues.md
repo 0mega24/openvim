@@ -8,5 +8,3 @@ Gotchas an agent must know now. Delete an entry when it is fixed.
   emulator). Savings matched the model (j 7.0 real vs 5.5 model, C-d 45 vs 48). See openvim-xui.5.
 - CPU ms/key in docs/score.tsv includes the work of the fake GPU. A harness change (219bcfa: colour
   tracking) moved it from about 2.1 to 2.9 with no openvim change. Compare CPU only on the same harness.
-- OpenOS keeps required modules (/usr/lib/vim/*) loaded until reboot. After `make oc-install`, power
-  cycle the OC machine (`ocelot_app` power off/on), or openvim runs the old code.

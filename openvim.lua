@@ -3,6 +3,15 @@
 
 local term = require("term")
 
+-- OpenOS keeps required modules until reboot. Drop openvim's own, so a reinstalled copy loads
+-- on the next start and the memory comes back when the editor exits.
+local function unloadModules()
+    for name in pairs(package.loaded) do
+        if name:match("^vim%.") then package.loaded[name] = nil end
+    end
+end
+unloadModules()
+
 local S      = require("vim.state")
 local cfg    = require("vim.config")
 local render = require("vim.render")
@@ -94,4 +103,6 @@ local function main(args)
 end
 
 local args = { ... }
-main(args)
+local ok, err = xpcall(main, debug.traceback, args) -- keep the traceback for the shell
+unloadModules()
+if not ok then error(err, 0) end

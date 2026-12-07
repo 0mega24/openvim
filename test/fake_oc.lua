@@ -132,7 +132,8 @@ local function nextEvent(timeout)
     local ev = table.remove(queue, 1)
     if not ev then
         M.finalScreen = M.colorScreen() -- the editor clears the screen when it exits
-        package.loaded["vim.state"].running = false
+        M.finalState = package.loaded["vim.state"]
+        M.finalState.running = false
         return nil
     end
     ctrl = ev.ctrl
