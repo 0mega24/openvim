@@ -1,0 +1,33 @@
+== paste in insert mode
+cursor: 1 10
+mode: n
+|foo barbazx
+
+== paste lines in insert mode keeps their indent
+cursor: 3 3
+mode: n
+|  x
+|  a
+|  b
+
+== paste in normal mode goes after the cursor
+cursor: 1 4
+mode: n
+|abXYc
+
+== paste lines in normal mode
+cursor: 2 1
+mode: n
+|a1
+|2bc
+
+== paste is one undo step in normal mode
+cursor: 1 1
+mode: n
+|abc
+
+== paste that ends in a line break
+cursor: 2 1
+mode: n
+|aX
+|bc

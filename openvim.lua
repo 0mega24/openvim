@@ -66,6 +66,13 @@ local function main(args)
                 if not ok then S.message = tostring(err) end
             end
 
+        elseif evType == "clipboard" then
+            local ok, err = pcall(function()
+                input.paste(a1)
+                edit.clampCursor()
+            end)
+            if not ok then S.message = tostring(err) end
+
         elseif evType == "touch" then
             -- a1 = screen x, a2 = screen y, a3 = mouse button (0 = left)
             -- Only move cursor on left-click; right-click is ignored.

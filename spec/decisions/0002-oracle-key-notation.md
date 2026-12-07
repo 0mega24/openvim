@@ -14,6 +14,11 @@ the two sides typed different keys and the cases could not agree.
 - The oracle clears all mappings and the leader before each case, not once at start: a mapping
   that one case types must not change the cases after it (all files run in one Neovim).
 
+- 2026-12-07: `<Paste>text</Paste>` is a paste from the clipboard (`<CR>` in it is a line
+  break). The harness sends a `clipboard` signal; the oracle runs `vim.paste` at the same point
+  with `<Cmd>`. A paste into the command line is not compared: `vim.paste` from `<Cmd>` in
+  cmdline mode does not run in key order.
+
 ## Consequences
 - No earlier case used `<lt>` or made a mapping, so the expected results of the other files do not
   change and the score stays comparable (checked: `make oracle` changes only test/expected/map.txt).

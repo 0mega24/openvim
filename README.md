@@ -102,6 +102,7 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `.` | Repeat the last change (a count replaces its count) |
 | `u` / `Ctrl+r` | Undo / redo |
 | `Ctrl+l` | Redraw the screen |
+| Paste (Insert key or middle click in Minecraft) | The clipboard text goes in as it is: at the cursor in insert mode, after it in normal mode, into the command line |
 | `ZZ` / `ZQ` | Save and quit / quit without saving |
 
 ### Registers, marks and macros

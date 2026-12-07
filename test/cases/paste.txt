@@ -1,0 +1,25 @@
+# A paste from the clipboard (Minecraft's clipboard signal): the text goes in as it is.
+
+== paste in insert mode
+keys: ifoo <Paste>bar</Paste>baz<Esc>
+|x
+
+== paste lines in insert mode keeps their indent
+keys: A<CR><Paste>a<CR>  b</Paste><Esc>
+|  x
+
+== paste in normal mode goes after the cursor
+keys: l<Paste>XY</Paste>
+|abc
+
+== paste lines in normal mode
+keys: <Paste>1<CR>2</Paste>
+|abc
+
+== paste is one undo step in normal mode
+keys: <Paste>XY</Paste>u
+|abc
+
+== paste that ends in a line break
+keys: <Paste>X<CR></Paste>
+|abc

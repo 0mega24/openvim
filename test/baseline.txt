@@ -102,6 +102,12 @@ operator: ~ toggles case
 operator: >> indents
 operator: << dedents
 operator: d on empty buffer
+paste: paste in insert mode
+paste: paste lines in insert mode keeps their indent
+paste: paste in normal mode goes after the cursor
+paste: paste lines in normal mode
+paste: paste is one undo step in normal mode
+paste: paste that ends in a line break
 register: yank goes to "0, a delete does not change it
 register: line deletes shift "1 to "2
 register: a small delete goes to "-, not "1

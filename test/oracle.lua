@@ -30,7 +30,12 @@ local function play(case)
         pos = api.nvim_win_get_cursor(0)
         lines = api.nvim_buf_get_lines(buf, 0, -1, false)
     end
-    local keys = case.keys .. "<Cmd>lua snap()<CR>"
+    -- <Paste>a<CR>b</Paste> is a paste from the clipboard: Neovim's own paste (vim.paste).
+    local keys = case.keys:gsub("<Paste>(.-)</Paste>", function(text)
+        local lines = {}
+        for line in (text:gsub("<CR>", "\n") .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = ("%q"):format(line) end
+        return "<Cmd>lua vim.paste({" .. table.concat(lines, ",") .. "}, -1)<CR>"
+    end) .. "<Cmd>lua snap()<CR>"
     api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, true, true), "xt", false) -- do_lt: see 0002
     api.nvim_feedkeys(toNormal, "xt", false) -- back to Normal from any mode, for the next case
     vim.cmd("enew!")

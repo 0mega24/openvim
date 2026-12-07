@@ -157,6 +157,7 @@ local function nextEvent(timeout)
         M.finalState.running = false
         return nil
     end
+    if ev.clip then return "clipboard", "keyboard", ev.clip end
     ctrl = ev.ctrl
     return "key_down", "keyboard", ev.char, ev.code
 end

@@ -174,6 +174,33 @@ function M.play(tokens, noremap)
     if not ok then error(err, 0) end
 end
 
+-- A paste from the clipboard (Minecraft's clipboard signal). The text goes in as it is, with
+-- no autoindent and no mappings, as Neovim's paste does: at the cursor in insert mode, after
+-- it in normal mode (one undo step, the cursor on the last character), and the first line
+-- into the command line.
+function M.paste(text)
+    local lines = {}
+    text = text:gsub("\r\n?", "\n")
+    for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
+    if #lines == 0 then return end
+    if S.mode == "command" or S.mode == "search" then
+        S.cmdline = S.cmdline .. lines[1]
+        return
+    end
+    if S.mode ~= "insert" and S.mode ~= "normal" then return end
+    local edit = require("vim.edit")
+    local row, col = S.cy, S.cx
+    if S.mode == "normal" then
+        S.keys = {}
+        edit.snapshot()
+        if #S.buf[row] > 0 then col = col + 1 end
+    end
+    local r, c = edit.insertText(row, col, lines)
+    S.cy, S.cx = r, (S.mode == "insert") and c + 1 or math.max(1, c)
+    S.modified = true
+    require("vim.syntax").markBufDirty(row, #lines == 1 and false or nil)
+end
+
 -- Key names in notation, in any case, and the token each one stands for.
 local NAMES = {
     cr = "<CR>", enter = "<CR>", ["return"] = "<CR>", esc = "<Esc>", bs = "<BS>",
