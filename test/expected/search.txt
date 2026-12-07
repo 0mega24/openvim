@@ -1,0 +1,108 @@
+== / finds forward
+cursor: 1 5
+mode: n
+|foo bar baz
+
+== / wraps around
+cursor: 1 1
+mode: n
+|foo bar foo
+
+== n repeats
+cursor: 1 5
+mode: n
+|xa xa xa
+
+== N goes back
+cursor: 1 2
+mode: n
+|xa xa xa
+
+== ? finds backward
+cursor: 1 9
+mode: n
+|foo bar foo
+
+== * searches word
+cursor: 1 9
+mode: n
+|foo bar foo
+
+== # searches word back
+cursor: 1 1
+mode: n
+|foo bar foo
+
+== d/ deletes to match
+cursor: 1 1
+mode: n
+|bar
+
+== :s substitutes first
+cursor: 1 1
+mode: n
+|f0o
+
+== :s g flag
+cursor: 1 1
+mode: n
+|f00
+
+== :%s all lines
+cursor: 2 1
+mode: n
+|bb
+|bb
+
+== :3 goes to line
+cursor: 3 1
+mode: n
+|one
+|two
+|three
+
+== :d deletes line
+cursor: 1 1
+mode: n
+|two
+
+== :2,3d range delete
+cursor: 2 1
+mode: n
+|one
+|four
+
+== :g deletes matching lines
+cursor: 1 1
+mode: n
+|b
+
+== :m moves a line
+cursor: 2 1
+mode: n
+|two
+|one
+
+== :t copies a line
+cursor: 2 1
+mode: n
+|one
+|one
+
+== :norm runs keys
+cursor: 2 2
+mode: n
+|ax
+|bx
+
+== :sort
+cursor: 1 1
+mode: n
+|a
+|b
+|c
+
+== Esc cancels :
+cursor: 1 1
+mode: n
+|abc

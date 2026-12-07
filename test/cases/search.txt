@@ -1,0 +1,94 @@
+# Search and the ex commands that edit text.
+
+== / finds forward
+keys: /bar<CR>
+|foo bar baz
+
+== / wraps around
+keys: $/foo<CR>
+|foo bar foo
+
+== n repeats
+keys: /a<CR>n
+|xa xa xa
+
+== N goes back
+keys: /a<CR>nN
+|xa xa xa
+
+== ? finds backward
+keys: $?foo<CR>
+|foo bar foo
+
+== * searches word
+keys: *
+|foo bar foo
+
+== # searches word back
+keys: $#
+|foo bar foo
+
+== d/ deletes to match
+keys: d/bar<CR>
+|foo bar
+
+== :s substitutes first
+keys: :s/o/0/<CR>
+|foo
+
+== :s g flag
+keys: :s/o/0/g<CR>
+|foo
+
+== :%s all lines
+keys: :%s/a/b/g<CR>
+|aa
+|aa
+
+== :3 goes to line
+keys: :3<CR>
+|one
+|two
+|three
+
+== :d deletes line
+keys: :d<CR>
+|one
+|two
+
+== :2,3d range delete
+keys: :2,3d<CR>
+|one
+|two
+|three
+|four
+
+== :g deletes matching lines
+keys: :g/x/d<CR>
+|ax
+|b
+|cx
+
+== :m moves a line
+keys: :m+1<CR>
+|one
+|two
+
+== :t copies a line
+keys: :t.<CR>
+|one
+
+== :norm runs keys
+keys: :%norm Ax<CR>
+|a
+|b
+
+== :sort
+keys: :sort<CR>
+|c
+|a
+|b
+
+== Esc cancels :
+keys: :foo<Esc>
+|abc

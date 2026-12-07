@@ -1,0 +1,73 @@
+== v enters visual
+cursor: 1 2
+mode: v
+|abcdef
+
+== v d deletes selection
+cursor: 1 1
+mode: n
+|def
+
+== v y yanks
+cursor: 1 9
+mode: n
+|abcdefabc
+
+== v across lines d
+cursor: 1 1
+mode: n
+|ef
+|ghi
+
+== v c changes
+cursor: 1 3
+mode: n
+|new bar
+
+== v Esc leaves
+cursor: 1 2
+mode: n
+|abc
+
+== v x deletes
+cursor: 1 1
+mode: n
+|cdef
+
+== v ~ toggles case
+cursor: 1 1
+mode: n
+|ABCdef
+
+== v > indents
+cursor: 1 1
+mode: n
+|  a
+|  b
+
+== v o swaps ends
+cursor: 1 1
+mode: n
+|def
+
+== V d deletes lines
+cursor: 1 1
+mode: n
+|three
+
+== V y p
+cursor: 2 1
+mode: n
+|one
+|one
+
+== C-v block d
+cursor: 1 1
+mode: n
+|cd
+|gh
+
+== gv reselects
+cursor: 1 1
+mode: n
+|cdef

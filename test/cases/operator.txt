@@ -1,0 +1,188 @@
+# Operators (d, c, y), counts, x, r, J, ~, p/P.
+
+== x deletes a char
+keys: x
+|abc
+
+== 3x
+keys: 3x
+|abcdef
+
+== x at line end moves left
+keys: $x
+|abc
+
+== dw
+keys: dw
+|foo bar baz
+
+== d2w
+keys: d2w
+|foo bar baz qux
+
+== 2dw
+keys: 2dw
+|foo bar baz qux
+
+== de
+keys: de
+|foo bar baz
+
+== db
+keys: $db
+|foo bar baz
+
+== d$
+keys: wd$
+|foo bar baz
+
+== D
+keys: wD
+|foo bar baz
+
+== d0
+keys: wwd0
+|foo bar baz
+
+== dd
+keys: dd
+|one
+|two
+|three
+
+== 2dd
+keys: 2dd
+|one
+|two
+|three
+
+== dj
+keys: dj
+|one
+|two
+|three
+
+== dk
+keys: jdk
+|one
+|two
+|three
+
+== dG
+keys: jdG
+|one
+|two
+|three
+
+== dgg
+keys: jjdgg
+|one
+|two
+|three
+
+== dd last line moves up
+keys: Gdd
+|one
+|two
+
+== dfx
+keys: dfr
+|foo bar baz
+
+== dtx
+keys: dtr
+|foo bar baz
+
+== cw
+keys: cwnew<Esc>
+|foo bar baz
+
+== cc
+keys: ccnew<Esc>
+|  foo
+|bar
+
+== C
+keys: wCend<Esc>
+|foo bar baz
+
+== s
+keys: sX<Esc>
+|abc
+
+== S
+keys: Snew<Esc>
+|foo bar
+
+== yw then P
+keys: ywP
+|foo bar
+
+== yy then p
+keys: yyp
+|one
+|two
+
+== yy then P
+keys: jyyP
+|one
+|two
+
+== Y then p
+keys: Yjp
+|one
+|two
+
+== dd then p
+keys: ddp
+|one
+|two
+|three
+
+== x then p swaps
+keys: xp
+|ab
+
+== 3p
+keys: yy3p
+|one
+
+== r replaces a char
+keys: rX
+|abc
+
+== 3r
+keys: 3rX
+|abcdef
+
+== J joins lines
+keys: J
+|foo
+|bar
+
+== J strips indent
+keys: J
+|foo
+|    bar
+
+== 3J
+keys: 3J
+|a
+|b
+|c
+
+== ~ toggles case
+keys: ~~
+|abc
+
+== >> indents
+keys: >>
+|foo
+
+== << dedents
+keys: <<
+|    foo
+
+== d on empty buffer
+keys: dd
+|

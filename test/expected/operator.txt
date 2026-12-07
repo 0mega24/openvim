@@ -1,0 +1,217 @@
+== x deletes a char
+cursor: 1 1
+mode: n
+|bc
+
+== 3x
+cursor: 1 1
+mode: n
+|def
+
+== x at line end moves left
+cursor: 1 2
+mode: n
+|ab
+
+== dw
+cursor: 1 1
+mode: n
+|bar baz
+
+== d2w
+cursor: 1 1
+mode: n
+|baz qux
+
+== 2dw
+cursor: 1 1
+mode: n
+|baz qux
+
+== de
+cursor: 1 1
+mode: n
+| bar baz
+
+== db
+cursor: 1 9
+mode: n
+|foo bar z
+
+== d$
+cursor: 1 4
+mode: n
+|foo 
+
+== D
+cursor: 1 4
+mode: n
+|foo 
+
+== d0
+cursor: 1 1
+mode: n
+|baz
+
+== dd
+cursor: 1 1
+mode: n
+|two
+|three
+
+== 2dd
+cursor: 1 1
+mode: n
+|three
+
+== dj
+cursor: 1 1
+mode: n
+|three
+
+== dk
+cursor: 1 1
+mode: n
+|three
+
+== dG
+cursor: 1 1
+mode: n
+|one
+
+== dgg
+cursor: 1 1
+mode: n
+|
+
+== dd last line moves up
+cursor: 1 1
+mode: n
+|one
+
+== dfx
+cursor: 1 1
+mode: n
+| baz
+
+== dtx
+cursor: 1 1
+mode: n
+|r baz
+
+== cw
+cursor: 1 3
+mode: n
+|new bar baz
+
+== cc
+cursor: 1 5
+mode: n
+|  new
+|bar
+
+== C
+cursor: 1 7
+mode: n
+|foo end
+
+== s
+cursor: 1 1
+mode: n
+|Xbc
+
+== S
+cursor: 1 3
+mode: n
+|new
+
+== yw then P
+cursor: 1 4
+mode: n
+|foo foo bar
+
+== yy then p
+cursor: 2 1
+mode: n
+|one
+|one
+|two
+
+== yy then P
+cursor: 2 1
+mode: n
+|one
+|two
+|two
+
+== Y then p
+cursor: 3 1
+mode: n
+|one
+|two
+|one
+
+== dd then p
+cursor: 2 1
+mode: n
+|two
+|one
+|three
+
+== x then p swaps
+cursor: 1 2
+mode: n
+|ba
+
+== 3p
+cursor: 2 1
+mode: n
+|one
+|one
+|one
+|one
+
+== r replaces a char
+cursor: 1 1
+mode: n
+|Xbc
+
+== 3r
+cursor: 1 3
+mode: n
+|XXXdef
+
+== J joins lines
+cursor: 1 4
+mode: n
+|foo bar
+
+== J strips indent
+cursor: 1 4
+mode: n
+|foo bar
+
+== 3J
+cursor: 1 4
+mode: n
+|a b c
+
+== ~ toggles case
+cursor: 1 3
+mode: n
+|ABc
+
+== >> indents
+cursor: 1 1
+mode: n
+|  foo
+
+== << dedents
+cursor: 1 1
+mode: n
+|  foo
+
+== d on empty buffer
+cursor: 1 1
+mode: n
+|

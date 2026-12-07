@@ -1,0 +1,107 @@
+== i inserts before
+cursor: 1 1
+mode: n
+|Xabc
+
+== a appends after
+cursor: 1 2
+mode: n
+|aXbc
+
+== A appends at end
+cursor: 1 4
+mode: n
+|abcX
+
+== I inserts at first non-blank
+cursor: 1 3
+mode: n
+|  Xabc
+
+== o opens below
+cursor: 2 3
+mode: n
+|one
+|new
+|two
+
+== O opens above
+cursor: 1 3
+mode: n
+|new
+|one
+
+== o keeps indent
+cursor: 2 7
+mode: n
+|    one
+|    new
+
+== Esc moves left
+cursor: 1 3
+mode: n
+|abc
+
+== typing stays in insert
+cursor: 1 6
+mode: i
+|hello
+
+== Enter splits
+cursor: 2 1
+mode: n
+|ab
+|cd
+
+== Enter keeps indent
+cursor: 2 3
+mode: n
+|  foo
+|  x
+
+== BS deletes back
+cursor: 1 2
+mode: n
+|ab
+
+== BS joins lines
+cursor: 1 2
+mode: n
+|abcd
+
+== Del deletes forward
+cursor: 1 1
+mode: n
+|bc
+
+== Tab inserts spaces
+cursor: 1 3
+mode: n
+|  x
+
+== C-w deletes a word
+cursor: 1 4
+mode: n
+|foo 
+
+== C-u deletes to line start
+cursor: 1 1
+mode: n
+|
+
+== arrows move in insert
+cursor: 1 3
+mode: n
+|abXcd
+
+== 3i repeats insert
+cursor: 1 6
+mode: n
+|ababab
+
+== count o repeats lines
+cursor: 3 1
+mode: n
+|a
+|x
+|x

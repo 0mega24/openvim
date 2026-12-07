@@ -1,0 +1,160 @@
+-- Test and score entry point. Run from the repo root with Lua 5.3:
+--   lua test/main.lua test [-v]   cases vs. expected; fails if a case in test/baseline.txt fails
+--   lua test/main.lua baseline    write the passing cases to test/baseline.txt
+--   lua test/main.lua bench       render and CPU cost of the fixed scenarios
+--   lua test/main.lua score       both, and one line appended to docs/score.tsv
+package.path = "test/?.lua;" .. package.path
+local cases = require("cases")
+local harness = require("harness")
+local fake = require("fake_oc")
+
+local function listCases()
+    local files = {}
+    local p = assert(io.popen("ls test/cases/*.txt"))
+    for path in p:lines() do files[#files + 1] = path end
+    p:close()
+    return files
+end
+
+local function readSet(path)
+    local set, f = {}, io.open(path, "r")
+    if not f then return set end
+    for line in f:lines() do set[line] = true end
+    f:close()
+    return set
+end
+
+-- Plays every case; returns pass count, total, and the failures as text.
+local function conformance(verbose)
+    local pass, total, failed, passed = 0, 0, {}, {}
+    for _, path in ipairs(listCases()) do
+        local expectedPath = path:gsub("test/cases/", "test/expected/")
+        local expected = {}
+        for _, e in ipairs(cases.read(expectedPath)) do expected[e.name] = e end
+        local filePass, fileTotal = 0, 0
+        for _, case in ipairs(cases.read(path)) do
+            local id = path:match("([%w_-]+)%.txt$") .. ": " .. case.name
+            local want = expected[case.name]
+            assert(want, id .. " has no expected result: run make oracle")
+            local row, col = want.cursor:match("(%d+) (%d+)")
+            want = cases.result(want.name, want.lines, row, col, want.mode)
+            local st, err = harness.play(case.lines, case.keys, "case.txt")
+            local got = st and cases.result(case.name, st.lines, st.row, st.col, st.mode) or ("crash: " .. err)
+            total, fileTotal = total + 1, fileTotal + 1
+            if got == want then
+                pass, filePass = pass + 1, filePass + 1
+                passed[#passed + 1] = id
+            else
+                failed[#failed + 1] = id
+                if verbose then
+                    print(("FAIL %s  keys: %s%s\n--- want\n%s\n--- got\n%s\n"):format(
+                        id, case.keys, st and st.message ~= "" and ("  message: " .. st.message) or "", want, got))
+                end
+            end
+        end
+        print(("%-28s %3d/%d"):format(path:match("[%w_-]+%.txt$"), filePass, fileTotal))
+    end
+    print(("conformance %d/%d"):format(pass, total))
+    return pass, total, failed, passed
+end
+
+-- ---- benchmark ----
+
+-- A deterministic 2000-line Lua file, like a real program.
+local function sampleLua()
+    local lines = {}
+    for i = 1, 2000 do
+        local n = i % 7
+        if n == 0 then lines[i] = "-- section " .. i .. ": helpers for the storage schema"
+        elseif n == 1 then lines[i] = "local function item_" .. i .. "(inv, slot, count)"
+        elseif n == 2 then lines[i] = "  local stack = inv.getStackInSlot(slot) or { size = 0 }"
+        elseif n == 3 then lines[i] = "  if stack.size < count then return nil, \"not enough\" end"
+        elseif n == 4 then lines[i] = "  return stack.size - count -- foo"
+        elseif n == 5 then lines[i] = "end"
+        else lines[i] = "" end
+    end
+    return lines
+end
+
+local paragraph = ("the quick brown fox jumps over the lazy dog "):rep(7)
+
+local SCENARIOS = {
+    { "scroll j", ("j"):rep(500) },
+    { "half pages", ("<C-d>"):rep(20) .. ("<C-u>"):rep(20) },
+    { "jump G gg", ("Ggg"):rep(10) },
+    { "type paragraph", "50Go" .. paragraph .. "<Esc>" },
+    { "search n", "/foo<CR>" .. ("n"):rep(50) },
+    { "substitute", ":%s/local/LOCAL/g<CR>" },
+    { "delete undo", ("dd"):rep(50) .. ("u"):rep(50) },
+}
+
+-- Memory the editor still holds after a scenario (its modules stay loaded until the next run).
+local function retainedKb(before)
+    collectgarbage("collect")
+    return collectgarbage("count") - before
+end
+
+local function bench()
+    local lines = sampleLua()
+    local tot = { keys = 0, ms = 0, calls = 0, cpu = 0, retained = 0 }
+    local row = "%-16s %6d %10.3f %10.2f %10.3f %8.0f"
+    print(("%-16s %6s %10s %10s %10s %8s"):format("scenario", "keys", "gpu ms/key", "calls/key", "cpu ms/key", "KB kept"))
+    for _, sc in ipairs(SCENARIOS) do
+        local nkeys = #require("keys")(sc[2])
+        fake.unloadEditor()
+        collectgarbage("collect")
+        local before = collectgarbage("count")
+        local t0 = os.clock()
+        local st, err = harness.play(lines, sc[2], "bench.lua", 160, 50)
+        local cpu = (os.clock() - t0) * 1000
+        assert(st, sc[1] .. ": " .. tostring(err))
+        local calls = 0
+        for _, n in pairs(fake.calls) do calls = calls + n end
+        local kept = retainedKb(before)
+        print(row:format(sc[1], nkeys, fake.gpuMs() / nkeys, calls / nkeys, cpu / nkeys, kept))
+        tot.keys, tot.ms, tot.calls, tot.cpu = tot.keys + nkeys, tot.ms + fake.gpuMs(), tot.calls + calls, tot.cpu + cpu
+        tot.retained = math.max(tot.retained, kept)
+    end
+    local r = { gpuMs = tot.ms / tot.keys, calls = tot.calls / tot.keys, cpuMs = tot.cpu / tot.keys, retainedKb = tot.retained }
+    print(row:format("all (KB = max)", tot.keys, r.gpuMs, r.calls, r.cpuMs, r.retainedKb))
+    return r
+end
+
+local function commit()
+    local p = io.popen("git rev-parse --short HEAD 2>/dev/null; git status --porcelain 2>/dev/null | head -n 1")
+    local sha, dirty = p:read("l"), p:read("l")
+    p:close()
+    return (sha or "none") .. (dirty and "+dirty" or "")
+end
+
+local cmd, flag = ...
+if cmd == "test" then
+    local _, _, failed = conformance(flag == "-v")
+    local baseline, regressed = readSet("test/baseline.txt"), {}
+    for _, id in ipairs(failed) do
+        if baseline[id] then regressed[#regressed + 1] = id end
+    end
+    if #regressed > 0 then
+        print("REGRESSED (in test/baseline.txt, now failing):\n  " .. table.concat(regressed, "\n  "))
+        os.exit(1)
+    end
+elseif cmd == "baseline" then
+    local _, _, _, passed = conformance(false)
+    local f = assert(io.open("test/baseline.txt", "w"))
+    f:write(table.concat(passed, "\n"), "\n")
+    f:close()
+    print("wrote test/baseline.txt")
+elseif cmd == "bench" then
+    bench()
+elseif cmd == "score" then
+    local pass, total = conformance(false)
+    local r = bench()
+    local f = assert(io.open("docs/score.tsv", "a"))
+    f:write(("%s\t%s\t%d/%d\t%.3f\t%.2f\t%.3f\t%.0f\n"):format(
+        os.date("%Y-%m-%d %H:%M"), commit(), pass, total, r.gpuMs, r.calls, r.cpuMs, r.retainedKb))
+    f:close()
+    print("appended to docs/score.tsv")
+else
+    print("usage: lua test/main.lua test [-v] | baseline | bench | score")
+    os.exit(2)
+end

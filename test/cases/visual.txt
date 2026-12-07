@@ -1,0 +1,63 @@
+# Visual mode: charwise v, linewise V, block C-v, and operators on a selection.
+
+== v enters visual
+keys: vl
+|abcdef
+
+== v d deletes selection
+keys: vlld
+|abcdef
+
+== v y yanks
+keys: vlly$p
+|abcdef
+
+== v across lines d
+keys: vjd
+|abc
+|def
+|ghi
+
+== v c changes
+keys: vecnew<Esc>
+|foo bar
+
+== v Esc leaves
+keys: vl<Esc>
+|abc
+
+== v x deletes
+keys: vlx
+|abcdef
+
+== v ~ toggles case
+keys: vll~
+|abcdef
+
+== v > indents
+keys: vj>
+|a
+|b
+
+== v o swaps ends
+keys: vllohd
+|abcdef
+
+== V d deletes lines
+keys: Vjd
+|one
+|two
+|three
+
+== V y p
+keys: Vyp
+|one
+
+== C-v block d
+keys: <C-v>jld
+|abcd
+|efgh
+
+== gv reselects
+keys: vl<Esc>gvd
+|abcdef

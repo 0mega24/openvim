@@ -1,0 +1,112 @@
+== l moves right
+cursor: 1 3
+mode: n
+|abcdef
+
+== h stops at column 1
+cursor: 1 1
+mode: n
+|abcdef
+
+== w next word
+cursor: 1 5
+mode: n
+|foo bar baz
+
+== 2w counts
+cursor: 1 9
+mode: n
+|foo bar baz
+
+== w over punctuation
+cursor: 1 5
+mode: n
+|foo.bar baz
+
+== W next WORD
+cursor: 1 9
+mode: n
+|foo.bar baz
+
+== b back a word
+cursor: 1 9
+mode: n
+|foo bar baz
+
+== e word end
+cursor: 1 3
+mode: n
+|foo bar baz
+
+== $ line end
+cursor: 1 11
+mode: n
+|foo bar baz
+
+== 0 line start
+cursor: 1 1
+mode: n
+|foo bar baz
+
+== ^ first non-blank
+cursor: 1 4
+mode: n
+|   indented
+
+== j down
+cursor: 2 1
+mode: n
+|one
+|two
+
+== j keeps column
+cursor: 2 4
+mode: n
+|abcdef
+|ghijkl
+
+== j clamps to short line
+cursor: 2 2
+mode: n
+|abcdef
+|gh
+
+== G last line
+cursor: 3 1
+mode: n
+|one
+|two
+|three
+
+== gg first line
+cursor: 1 1
+mode: n
+|one
+|two
+
+== 2G line number
+cursor: 2 1
+mode: n
+|one
+|two
+|three
+
+== f finds a char
+cursor: 1 5
+mode: n
+|foo bar baz
+
+== t stops before a char
+cursor: 1 4
+mode: n
+|foo bar baz
+
+== ; repeats f
+cursor: 1 9
+mode: n
+|foo bar baz
+
+== % jumps to the matching bracket
+cursor: 1 9
+mode: n
+|(a (b) c)

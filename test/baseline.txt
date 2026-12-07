@@ -1,0 +1,79 @@
+insert: i inserts before
+insert: a appends after
+insert: A appends at end
+insert: o opens below
+insert: O opens above
+insert: Esc moves left
+insert: typing stays in insert
+insert: Enter splits
+insert: Enter keeps indent
+insert: BS deletes back
+insert: BS joins lines
+insert: Del deletes forward
+insert: Tab inserts spaces
+insert: C-w deletes a word
+insert: C-u deletes to line start
+insert: arrows move in insert
+motion: l moves right
+motion: h stops at column 1
+motion: w next word
+motion: 2w counts
+motion: w over punctuation
+motion: W next WORD
+motion: b back a word
+motion: e word end
+motion: $ line end
+motion: 0 line start
+motion: ^ first non-blank
+motion: j down
+motion: j keeps column
+motion: j clamps to short line
+motion: G last line
+motion: gg first line
+motion: 2G line number
+motion: f finds a char
+motion: t stops before a char
+motion: ; repeats f
+motion: % jumps to the matching bracket
+operator: x deletes a char
+operator: 3x
+operator: x at line end moves left
+operator: dw
+operator: 2dw
+operator: de
+operator: db
+operator: d$
+operator: D
+operator: d0
+operator: dd
+operator: 2dd
+operator: dd last line moves up
+operator: C
+operator: s
+operator: S
+operator: yw then P
+operator: yy then p
+operator: yy then P
+operator: dd then p
+operator: r replaces a char
+operator: ~ toggles case
+operator: d on empty buffer
+search: / finds forward
+search: / wraps around
+search: n repeats
+search: N goes back
+search: ? finds backward
+search: * searches word
+search: :s substitutes first
+search: :s g flag
+search: :3 goes to line
+search: Esc cancels :
+textobj: ddp swaps lines
+undo: u undoes x
+undo: u undoes dd
+undo: u undoes insert
+undo: u undoes in steps
+undo: C-r redoes
+undo: u twice past start
+visual: v enters visual
+visual: v Esc leaves

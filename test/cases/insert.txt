@@ -1,0 +1,83 @@
+# Insert mode entry, typing, special keys, leaving with <Esc>.
+
+== i inserts before
+keys: iX<Esc>
+|abc
+
+== a appends after
+keys: aX<Esc>
+|abc
+
+== A appends at end
+keys: AX<Esc>
+|abc
+
+== I inserts at first non-blank
+keys: IX<Esc>
+|  abc
+
+== o opens below
+keys: onew<Esc>
+|one
+|two
+
+== O opens above
+keys: Onew<Esc>
+|one
+
+== o keeps indent
+keys: onew<Esc>
+|    one
+
+== Esc moves left
+keys: A<Esc>
+|abc
+
+== typing stays in insert
+keys: ihello
+|
+
+== Enter splits
+keys: lli<CR><Esc>
+|abcd
+
+== Enter keeps indent
+keys: A<CR>x<Esc>
+|  foo
+
+== BS deletes back
+keys: A<BS><BS><Esc>
+|abcd
+
+== BS joins lines
+keys: ji<BS><Esc>
+|ab
+|cd
+
+== Del deletes forward
+keys: i<Del><Esc>
+|abc
+
+== Tab inserts spaces
+keys: i<Tab>x<Esc>
+|
+
+== C-w deletes a word
+keys: A<C-w><Esc>
+|foo bar
+
+== C-u deletes to line start
+keys: A<C-u><Esc>
+|foo bar
+
+== arrows move in insert
+keys: i<Right><Right>X<Esc>
+|abcd
+
+== 3i repeats insert
+keys: 3iab<Esc>
+|
+
+== count o repeats lines
+keys: 2ox<Esc>
+|a

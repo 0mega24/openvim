@@ -1,0 +1,138 @@
+# Text objects, registers, marks, macros, replace mode and other vim features.
+
+== diw
+keys: wdiw
+|foo bar baz
+
+== daw
+keys: wdaw
+|foo bar baz
+
+== ciw
+keys: wciwX<Esc>
+|foo bar baz
+
+== di"
+keys: fadi"
+|say "hello there" now
+
+== da"
+keys: fada"
+|say "hello" now
+
+== ci(
+keys: fbci(x<Esc>
+|f(a, b) end
+
+== di{
+keys: jdi{
+|t = {
+|  a = 1,
+|}
+
+== dap
+keys: dap
+|one
+|two
+|
+|three
+
+== yi( then P
+keys: fbyi($P
+|f(a, b)
+
+== named register yank and paste
+keys: "ayyj"ap
+|one
+|two
+
+== named register append
+keys: "ayyj"Ayy"ap
+|one
+|two
+
+== black hole register
+keys: yyj"_ddp
+|one
+|two
+
+== mark and jump
+keys: majj'a
+|one
+|two
+|three
+
+== backtick mark keeps column
+keys: llmaj`a
+|abcdef
+|ghijkl
+
+== macro record and play
+keys: qaxjq@a
+|ab
+|cd
+
+== macro with count
+keys: qaA!<Esc>jq2@a
+|a
+|b
+|c
+
+== @@ repeats macro
+keys: qaxq@a@@
+|abcd
+
+== R replace mode
+keys: RXY<Esc>
+|abcd
+
+== C-a increments
+keys: <C-a>
+|7
+
+== C-x decrements
+keys: 5<C-x>
+|7
+
+== gu lowercases
+keys: guiw
+|FOO BAR
+
+== gU uppercases
+keys: gUiw
+|foo bar
+
+== g~ toggles
+keys: g~~
+|Foo
+
+== xp in middle
+keys: lxp
+|abc
+
+== ddp swaps lines
+keys: ddp
+|one
+|two
+
+== ge previous word end
+keys: $ge
+|foo bar
+
+== H top of screen
+keys: jjH
+|a
+|b
+|c
+
+== { previous paragraph
+keys: G{
+|a
+|
+|b
+
+== } next paragraph
+keys: }
+|a
+|
+|b
