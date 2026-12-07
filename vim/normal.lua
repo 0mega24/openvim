@@ -117,8 +117,10 @@ end
 -- operator, if any. A motion that fails leaves the cursor where the caller restores it.
 local MOTIONS = {}
 
-MOTIONS.h = function(n)
-    if S.cx <= 1 then return nil end
+MOTIONS.h = function(n, _, _, op)
+    -- With an operator, h at column 1 is an empty range, not a failure: Vim still runs the
+    -- operator, so "X" there starts a new undo step and clears redo.
+    if S.cx <= 1 then return op and "excl" or nil end
     S.cx = math.max(1, S.cx - n)
     return "excl"
 end
@@ -707,6 +709,17 @@ CMDS["<C-a>"] = function(n) return addNumber(n) end
 CMDS["<C-x>"] = function(n) return addNumber(-n) end
 
 CMDS.u = function(n) for _ = 1, n do edit.undo() end end
+-- U undoes the latest changes on the last changed line. It is a change itself, so a second
+-- U undoes the first.
+CMDS.U = function()
+    local u = S.uLine
+    if not u or u.row > #S.buf then return false end
+    edit.snapshot()
+    S.buf[u.row], u.text = u.text, S.buf[u.row]
+    S.cy, S.cx = u.row, 1
+    S.modified = true
+    syn.markBufDirty(u.row, false)
+end
 CMDS["<C-r>"] = function(n) for _ = 1, n do edit.redo() end end
 
 CMDS.m = function(_, _, name)

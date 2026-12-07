@@ -146,12 +146,14 @@ undo: u undoes dd
 undo: u undoes insert
 undo: u undoes in steps
 undo: C-r redoes
+undo: redo cleared by new edit
 undo: u twice past start
 undo: dot repeats x
 undo: dot repeats dw
 undo: dot repeats insert
 undo: dot repeats cw
 undo: count dot
+undo: U is undo line
 visual: v enters visual
 visual: v d deletes selection
 visual: v y yanks

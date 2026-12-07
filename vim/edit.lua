@@ -8,6 +8,8 @@ local M   = {}
 -- commands it runs share the one snapshot taken before them.
 function M.snapshot()
     if S.batchUndo then return end
+    -- U restores the line as it was before the changes made on it in a row.
+    if not S.uLine or S.uLine.row ~= S.cy then S.uLine = { row = S.cy, text = S.buf[S.cy] } end
     local s = { buf={}, cx=S.cx, cy=S.cy }
     for i,l in ipairs(S.buf) do s.buf[i]=l end
     table.insert(S.undoStack, s)

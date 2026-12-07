@@ -66,6 +66,7 @@ function M.cmdOpen(path)
         S.message  = string.format('"%s" %dL', path, #S.buf)
     end
     S.undoStack = {}
+    S.uLine     = nil
     S.redoStack = {}
     syn.markBufDirty()
 end
