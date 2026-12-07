@@ -88,15 +88,6 @@ function M.WORDEnd()
     S.cx = math.min(i, math.max(1,#line))
 end
 
--- -- First non-blank -----------------------------------------------------------
-
-function M.firstNonBlank()
-    local line = S.buf[S.cy]
-    local i = 1
-    while i <= #line and isSpace(line:sub(i,i)) do i=i+1 end
-    S.cx = math.min(i, math.max(1,#line))
-end
-
 -- -- Find char on line (f/t/F/T) -----------------------------------------------
 
 function M.findChar(ftype, ch)
