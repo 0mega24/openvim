@@ -12,3 +12,6 @@ Thumbs.db
 
 # Logs (OC vimlog output)
 /.vimlog/
+
+# Harness scratch files
+/test/.run/

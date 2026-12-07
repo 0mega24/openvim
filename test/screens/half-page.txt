@@ -1,0 +1,50 @@
+|  12 local function item_1(inv, slot, count)                                    
+ 1:4a4a6a/0 6:569cd6/0 21:dcdcaa/0 27:d4d4d4/0
+|  11   local stack = inv.getStackInSlot(slot) or { size = 0 }                   
+ 1:4a4a6a/0 8:569cd6/0 14:d4d4d4/0 26:dcdcaa/0 40:d4d4d4/0 47:569cd6/0 50:d4d4d4/0 59:b5cea8/0 61:d4d4d4/0
+|  10   if stack.size < count then return nil, "not enough" end                  
+ 1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
+|   9   return stack.size - count -- foo                                         
+ 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0
+|   8 end                                                                        
+ 1:4a4a6a/0 6:569cd6/0
+|   7                                                                            
+ 1:4a4a6a/0
+|   6 -- section 7: helpers for the storage schema                               
+ 1:4a4a6a/0 6:6a9955/0
+|   5 local function item_8(inv, slot, count)                                    
+ 1:4a4a6a/0 6:569cd6/0 21:dcdcaa/0 27:d4d4d4/0
+|   4   local stack = inv.getStackInSlot(slot) or { size = 0 }                   
+ 1:4a4a6a/0 8:569cd6/0 14:d4d4d4/0 26:dcdcaa/0 40:d4d4d4/0 47:569cd6/0 50:d4d4d4/0 59:b5cea8/0 61:d4d4d4/0
+|   3   if stack.size < count then return nil, "not enough" end                  
+ 1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
+|   2   return stack.size - count -- foo                                         
+ 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0
+|   1 end                                                                        
+ 1:4a4a6a/0 6:569cd6/0
+|  13                                                                            
+ 1:ffffff/1a1a2e 6:ffffff/7777bb 7:ffffff/1a1a2e
+|   1 -- section 14: helpers for the storage schema                              
+ 1:4a4a6a/0 6:6a9955/0
+|   2 local function item_15(inv, slot, count)                                   
+ 1:4a4a6a/0 6:569cd6/0 21:dcdcaa/0 28:d4d4d4/0
+|   3   local stack = inv.getStackInSlot(slot) or { size = 0 }                   
+ 1:4a4a6a/0 8:569cd6/0 14:d4d4d4/0 26:dcdcaa/0 40:d4d4d4/0 47:569cd6/0 50:d4d4d4/0 59:b5cea8/0 61:d4d4d4/0
+|   4   if stack.size < count then return nil, "not enough" end                  
+ 1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
+|   5   return stack.size - count -- foo                                         
+ 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0
+|   6 end                                                                        
+ 1:4a4a6a/0 6:569cd6/0
+|   7                                                                            
+ 1:4a4a6a/0
+|   8 -- section 21: helpers for the storage schema                              
+ 1:4a4a6a/0 6:6a9955/0
+|   9 local function item_22(inv, slot, count)                                   
+ 1:4a4a6a/0 6:569cd6/0 21:dcdcaa/0 28:d4d4d4/0
+|  10   local stack = inv.getStackInSlot(slot) or { size = 0 }                   
+ 1:4a4a6a/0 8:569cd6/0 14:d4d4d4/0 26:dcdcaa/0 40:d4d4d4/0 47:569cd6/0 50:d4d4d4/0 59:b5cea8/0 61:d4d4d4/0
+|  11   if stack.size < count then return nil, "not enough" end                  
+ 1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
+| NORMAL  test/.run/screen.lua                                         lua  13:1 
+ 1:0/cccccc

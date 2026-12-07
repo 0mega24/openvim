@@ -16,14 +16,17 @@ M.keys = {
     up=0xC8, down=0xD0, left=0xCB, right=0xCD, home=0xC7, ["end"]=0xCF, pageUp=0xC9, pageDown=0xD1,
 }
 
-local grid, queue, ctrl = {}, {}, false
+-- The screen: a character, foreground and background colour per cell.
+local chars, fgs, bgs = {}, {}, {}
+local fg, bg = 0xffffff, 0x000000
+local queue, ctrl = {}, false
 
 local function blank(w, h)
-    grid = {}
+    chars, fgs, bgs = {}, {}, {}
     for y = 1, h do
-        local row = {}
-        for x = 1, w do row[x] = " " end
-        grid[y] = row
+        local c, f, b = {}, {}, {}
+        for x = 1, w do c[x], f[x], b[x] = " ", fg, bg end
+        chars[y], fgs[y], bgs[y] = c, f, b
     end
 end
 
@@ -32,6 +35,7 @@ function M.start(w, h, events)
     M.W, M.H = w, h
     M.calls, M.cost, M.chars = {}, 0, 0
     queue, ctrl = events, false
+    fg, bg = 0xffffff, 0x000000
     blank(w, h)
 end
 
@@ -47,20 +51,41 @@ end
 
 function M.screen()
     local lines = {}
-    for y = 1, M.H do lines[y] = (table.concat(grid[y]):gsub("%s+$", "")) end
+    for y = 1, M.H do lines[y] = (table.concat(chars[y]):gsub("%s+$", "")) end
     return table.concat(lines, "\n")
 end
 
+-- The screen with colours: each row's text, then its colour runs as "col:fg/bg" (hex).
+-- A space's foreground is not visible, so it does not start a run.
+function M.colorScreen()
+    local out = {}
+    for y = 1, M.H do
+        local runs, last = {}, nil
+        for x = 1, M.W do
+            local f = chars[y][x] == " " and (last and last.f) or fgs[y][x]
+            if not last or f ~= last.f or bgs[y][x] ~= last.b then
+                last = { f = f, b = bgs[y][x] }
+                runs[#runs + 1] = ("%d:%x/%x"):format(x, f or 0, bgs[y][x])
+            end
+        end
+        out[#out + 1] = "|" .. table.concat(chars[y])
+        out[#out + 1] = " " .. table.concat(runs, " ")
+    end
+    return table.concat(out, "\n")
+end
+
 local function put(x, y, ch)
-    if y >= 1 and y <= M.H and x >= 1 and x <= M.W then grid[y][x] = ch end
+    if y >= 1 and y <= M.H and x >= 1 and x <= M.W then
+        chars[y][x], fgs[y][x], bgs[y][x] = ch, fg, bg
+    end
 end
 
 local gpu = {}
 
 function gpu.getResolution() spend("getResolution"); return M.W, M.H end
-function gpu.setForeground() spend("setForeground") end
-function gpu.setBackground() spend("setBackground") end
-function gpu.get(x, y) return grid[y][x] end
+function gpu.setForeground(c) spend("setForeground"); fg = c end
+function gpu.setBackground(c) spend("setBackground"); bg = c end
+function gpu.get(x, y) return chars[y][x] end
 
 function gpu.set(x, y, s, vertical)
     spend("set")
@@ -84,13 +109,15 @@ end
 function gpu.copy(x, y, w, h, tx, ty)
     spend("copy")
     local saved = {}
-    for yy = y, y + h - 1 do
-        saved[yy] = {}
-        for xx = x, x + w - 1 do saved[yy][xx] = grid[yy] and grid[yy][xx] end
+    for yy = math.max(1, y), math.min(M.H, y + h - 1) do
+        for xx = math.max(1, x), math.min(M.W, x + w - 1) do
+            saved[#saved + 1] = { xx + tx, yy + ty, chars[yy][xx], fgs[yy][xx], bgs[yy][xx] }
+        end
     end
-    for yy = y, y + h - 1 do
-        for xx = x, x + w - 1 do
-            if saved[yy][xx] then put(xx + tx, yy + ty, saved[yy][xx]) end
+    for _, c in ipairs(saved) do
+        local cx, cy = c[1], c[2]
+        if cy >= 1 and cy <= M.H and cx >= 1 and cx <= M.W then
+            chars[cy][cx], fgs[cy][cx], bgs[cy][cx] = c[3], c[4], c[5]
         end
     end
     return true
@@ -101,6 +128,7 @@ local function nextEvent()
     if M.onKey then M.onKey() end
     local ev = table.remove(queue, 1)
     if not ev then
+        M.finalScreen = M.colorScreen() -- the editor clears the screen when it exits
         package.loaded["vim.state"].running = false
         return nil
     end

@@ -11,6 +11,7 @@ local MODES = { normal = "n", insert = "i", visual = "v", command = "c", search 
 -- S.message and the next scripted key still plays.
 local STEP_LIMIT = 10000000
 
+os.execute("mkdir -p test/.run") -- scratch files for the runs
 local realOpen = io.open
 fake.install(".")
 io.open = function(path, mode)
@@ -21,8 +22,8 @@ end
 -- Opens `lines` as a file named like `filename`, plays `notation` and returns the final state:
 -- { lines, row, col, mode, message }, or nil and the error that ended the editor.
 function M.play(lines, notation, filename, w, h)
-    local path = os.tmpname()
-    local file = path .. "-" .. filename
+    -- A fixed path: the status bar shows it, and screen snapshots must not change between runs.
+    local file = "test/.run/" .. filename
     local f = assert(realOpen(file, "w"))
     f:write(table.concat(lines, "\n"), "\n")
     f:close()
@@ -38,7 +39,6 @@ function M.play(lines, notation, filename, w, h)
     fake.onKey = nil
     os.remove(file)
     os.remove(file .. ".bak")
-    os.remove(path)
     if not ok then return nil, err end
 
     local S = package.loaded["vim.state"]

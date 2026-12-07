@@ -1,6 +1,7 @@
 -- Test and score entry point. Run from the repo root with Lua 5.3:
 --   lua test/main.lua test [-v]   cases vs. expected; fails if a case in test/baseline.txt fails
 --   lua test/main.lua baseline    write the passing cases to test/baseline.txt
+--   lua test/main.lua screens     write the screen snapshots to test/screens/ (after an intended change)
 --   lua test/main.lua bench       render and CPU cost of the fixed scenarios
 --   lua test/main.lua score       both, and one line appended to docs/score.tsv
 package.path = "test/?.lua;" .. package.path
@@ -120,6 +121,48 @@ local function bench()
     return r
 end
 
+-- ---- screen snapshots: text and colours must not change when rendering is optimised ----
+
+local SCREENS = {
+    { "open", "" },
+    { "move", "jjjjlll" },
+    { "jump", "50G" },
+    { "type", "5GAhello world<Esc>" },
+    { "insert", "5GAabc" },
+    { "visual", "3Gvjj" },
+    { "half-page", "<C-d>" },
+    { "scroll-back", "<C-d><C-u>k" },
+    { "hscroll", "3GA" .. ("x"):rep(100) .. "<Esc>" },
+    { "hscroll-back", "3GA" .. ("x"):rep(100) .. "<Esc>0" },
+    { "search", "/foo<CR>" },
+    { "substitute", ":%s/end/END/g<CR>" },
+    { "delete-undo", "5Gdddddu" },
+}
+
+-- Compares each screen with test/screens/<name>.txt (or writes them all with update=true).
+-- Returns the names that differ.
+local function screens(update)
+    local lines, differ = sampleLua(), {}
+    for _, sc in ipairs(SCREENS) do
+        local st, err = harness.play(lines, sc[2], "screen.lua", 80, 25)
+        assert(st, sc[1] .. ": " .. tostring(err))
+        local got = fake.finalScreen .. "\n"
+        local path = "test/screens/" .. sc[1] .. ".txt"
+        if update then
+            local f = assert(io.open(path, "w"))
+            f:write(got)
+            f:close()
+        else
+            local f = io.open(path, "r")
+            local want = f and f:read("a")
+            if f then f:close() end
+            if got ~= want then differ[#differ + 1] = sc[1] end
+        end
+    end
+    print(("screens %d/%d same"):format(#SCREENS - #differ, #SCREENS))
+    return differ
+end
+
 local function commit()
     local p = io.popen("git rev-parse --short HEAD 2>/dev/null; git status --porcelain 2>/dev/null | head -n 1")
     local sha, dirty = p:read("l"), p:read("l")
@@ -134,10 +177,18 @@ if cmd == "test" then
     for _, id in ipairs(failed) do
         if baseline[id] then regressed[#regressed + 1] = id end
     end
+    local differ = screens(false)
     if #regressed > 0 then
         print("REGRESSED (in test/baseline.txt, now failing):\n  " .. table.concat(regressed, "\n  "))
-        os.exit(1)
     end
+    if #differ > 0 then
+        print("SCREENS CHANGED (diff with test/screens/<name>.txt; make screens if intended):\n  "
+            .. table.concat(differ, "\n  "))
+    end
+    if #regressed > 0 or #differ > 0 then os.exit(1) end
+elseif cmd == "screens" then
+    screens(true)
+    print("wrote test/screens/")
 elseif cmd == "baseline" then
     local _, _, _, passed = conformance(false)
     local f = assert(io.open("test/baseline.txt", "w"))

@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check quick check oracle baseline bench score clean
+.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score clean
 
 # Every build and test runs at low CPU and IO priority, so the desktop stays usable while
 # worktrees build. LOWPRIO=0 turns it off (benchmarks).
@@ -37,6 +37,9 @@ oracle:
 
 baseline:
 	$(DEV) lua test/main.lua baseline
+
+screens:
+	$(DEV) lua test/main.lua screens
 
 bench:
 	$(DEV) lua test/main.lua bench
