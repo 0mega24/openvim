@@ -89,29 +89,33 @@ local SCENARIOS = {
     { "delete undo", ("dd"):rep(50) .. ("u"):rep(50) },
 }
 
--- Memory the editor still holds after a scenario (its modules stay loaded until the next run).
-local function retainedKb(before)
+-- Memory the editor's state holds at the end of a scenario (buffer, undo, caches): the
+-- difference when the harness lets go of it. The fake GPU's own screen is not counted.
+local function stateKb()
+    fake.finalScreen, fake.fullScreen = nil, nil
     collectgarbage("collect")
-    return collectgarbage("count") - before
+    local with = collectgarbage("count")
+    fake.finalState = nil
+    collectgarbage("collect")
+    return with - collectgarbage("count")
 end
 
 local function bench()
     local lines = sampleLua()
     local tot = { keys = 0, ms = 0, calls = 0, cpu = 0, retained = 0 }
     local row = "%-16s %6d %10.3f %10.2f %10.3f %8.0f"
-    print(("%-16s %6s %10s %10s %10s %8s"):format("scenario", "keys", "gpu ms/key", "calls/key", "cpu ms/key", "KB kept"))
+    print(("%-16s %6s %10s %10s %10s %8s"):format("scenario", "keys", "gpu ms/key", "calls/key", "cpu ms/key", "state KB"))
     for _, sc in ipairs(SCENARIOS) do
         local nkeys = #require("keys")(sc[2])
         fake.unloadEditor()
-        collectgarbage("collect")
-        local before = collectgarbage("count")
         local t0 = os.clock()
         local st, err = harness.play(lines, sc[2], "bench.lua", 160, 50)
         local cpu = (os.clock() - t0) * 1000
         assert(st, sc[1] .. ": " .. tostring(err))
         local calls = 0
         for _, n in pairs(fake.calls) do calls = calls + n end
-        local kept = retainedKb(before)
+        st = nil -- it holds the buffer
+        local kept = stateKb()
         print(row:format(sc[1], nkeys, fake.gpuMs() / nkeys, calls / nkeys, cpu / nkeys, kept))
         tot.keys, tot.ms, tot.calls, tot.cpu = tot.keys + nkeys, tot.ms + fake.gpuMs(), tot.calls + calls, tot.cpu + cpu
         tot.retained = math.max(tot.retained, kept)
