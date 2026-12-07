@@ -87,11 +87,39 @@ local function addCell(layer, fg, bg, x, row, text)
     list[#list+1] = { x, row, text }
 end
 
+-- One-character cells of one colour in the same column on rows that follow each other (the
+-- column a side scroll shows, the colour column) draw as one vertical set.
 local function drawLayer(layer)
     table.sort(layer.keys)
     for _, key in ipairs(layer.keys) do
-        setColor(key % COLOR, key // COLOR)
-        for _, c in ipairs(layer.cells[key]) do gpu.set(c[1], c[2], c[3]) end
+        local cells = layer.cells[key]
+        local fg = key % COLOR
+        if fg ~= S._curFg then -- the foreground of spaces does not show: keep the current one
+            for _, c in ipairs(cells) do
+                if c[3]:find("%S") then fg = nil; break end
+            end
+            fg = fg and S._curFg or key % COLOR
+        end
+        setColor(fg, key // COLOR)
+        local i, n = 1, #cells
+        while i <= n do
+            local c = cells[i]
+            local j = i
+            if #c[3] == 1 then
+                while j < n do
+                    local d = cells[j + 1]
+                    if d[1] ~= c[1] or d[2] ~= c[2] + (j + 1 - i) or #d[3] ~= 1 then break end
+                    j = j + 1
+                end
+            end
+            if j == i then gpu.set(c[1], c[2], c[3])
+            else
+                local col = {}
+                for k = i, j do col[#col + 1] = cells[k][3] end
+                gpu.set(c[1], c[2], table.concat(col), true)
+            end
+            i = j + 1
+        end
     end
 end
 
