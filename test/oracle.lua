@@ -4,11 +4,15 @@ package.path = "test/?.lua;" .. package.path
 local cases = require("cases")
 local api = vim.api
 
--- Match openvim's defaults, and drop Neovim's own mappings (Y = y$ and others are not vim's).
-vim.cmd("mapclear | mapclear! | set autoindent expandtab tabstop=2 shiftwidth=2 softtabstop=2")
+-- Match openvim's defaults.
+vim.cmd("set autoindent expandtab tabstop=2 shiftwidth=2 softtabstop=2")
 local toNormal = api.nvim_replace_termcodes("<C-\\><C-n>", true, false, true)
 
 local function play(case)
+    -- Each case starts with no mappings: Neovim's own (Y = y$ and others are not vim's) and
+    -- those an earlier case typed (map.txt) are cleared, and the leader is the default.
+    vim.cmd("mapclear | mapclear!")
+    vim.g.mapleader = nil
     local buf = api.nvim_create_buf(true, false)
     api.nvim_win_set_buf(0, buf)
     vim.bo[buf].undolevels = -1 -- the setup must not be undoable
@@ -26,7 +30,7 @@ local function play(case)
         lines = api.nvim_buf_get_lines(buf, 0, -1, false)
     end
     local keys = case.keys .. "<Cmd>lua snap()<CR>"
-    api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
+    api.nvim_feedkeys(api.nvim_replace_termcodes(keys, true, true, true), "xt", false) -- do_lt: see 0002
     api.nvim_feedkeys(toNormal, "xt", false) -- back to Normal from any mode, for the next case
     vim.cmd("enew!")
     api.nvim_buf_delete(buf, { force = true })
