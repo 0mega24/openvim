@@ -481,10 +481,10 @@ function M.applyOp(op, r1, c1, r2, c2, kind, col)
     local linewise = kind == "line"
     if op == "y" then
         if linewise then
-            edit.setReg(rows(r1, r2), true)
+            edit.setReg(rows(r1, r2), true, true)
             S.cy = r1
         else
-            edit.setReg(edit.getText(r1, c1, r2, c2), false)
+            edit.setReg(edit.getText(r1, c1, r2, c2), false, true)
             S.cy, S.cx = r1, c1
         end
         return
@@ -554,6 +554,10 @@ local function changeWordEnd(n, big)
 end
 
 -- Runs an operator command; returns false when its motion or text object fails.
+-- Deletes with these motions go to register "1 even within one line (Vim, for Vi).
+local REG_ONE = { ["%"] = true, ["("] = true, [")"] = true, ["`"] = true, ["/"] = true,
+    ["?"] = true, n = true, N = true, ["{"] = true, ["}"] = true }
+
 local function runOp(cmd, n, hadCount)
     local op = cmd.op
     local sy, sx = S.cy, S.cx
@@ -576,9 +580,11 @@ local function runOp(cmd, n, hadCount)
             return false
         end
         r1, c1, r2, c2, kind = motionRange(sy, sx, S.cy, S.cx, kind)
+        S.regOne = REG_ONE[key] or false
     end
     S.cy, S.cx = sy, sx
     M.applyOp(op, r1, c1, r2, c2, kind, col)
+    S.regOne = false -- > and < store no text
     return true
 end
 
@@ -591,7 +597,9 @@ function M.searchDone(found)
     if not found then S.cy, S.cx = p.sy, p.sx; return end
     local r1, c1, r2, c2, kind = motionRange(p.sy, p.sx, S.cy, S.cx, "excl")
     S.cy, S.cx = p.sy, p.sx
+    S.regOne = true
     M.applyOp(p.op, r1, c1, r2, c2, kind, p.sx)
+    S.regOne = false
 end
 
 -- -- Other commands -------------------------------------------------------------

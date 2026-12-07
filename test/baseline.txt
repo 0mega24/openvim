@@ -96,6 +96,16 @@ operator: ~ toggles case
 operator: >> indents
 operator: << dedents
 operator: d on empty buffer
+register: yank goes to "0, a delete does not change it
+register: line deletes shift "1 to "2
+register: a small delete goes to "-, not "1
+register: a delete over a line break goes to "1
+register: a delete with % goes to "1 even in one line
+register: a named delete also goes to "1
+register: a named small delete does not go to "-
+register: a named yank does not change "0
+register: black hole changes no register
+register: nine deletes keep the last nine
 search: / finds forward
 search: / wraps around
 search: n repeats

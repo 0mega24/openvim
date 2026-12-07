@@ -70,7 +70,7 @@ end
 local function blockOp(op, r1, c1, r2, c2)
     local text = {}
     for r = r1, r2 do text[#text + 1] = S.buf[r]:sub(c1, c2) end
-    edit.setReg(text, false)
+    edit.setReg(text, false, op == "y")
     if op == "y" then S.cy, S.cx = r1, c1; return end
     edit.snapshot()
     for r = r1, r2 do

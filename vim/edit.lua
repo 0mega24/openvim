@@ -225,12 +225,27 @@ function M.insertText(row, col, lines)
 end
 
 -- Stores text in the register the command named (S.reg) and in the unnamed register.
--- "_ discards the text; "A to "Z append to "a to "z.
-function M.setReg(lines, linewise)
+-- "_ discards the text; "A to "Z append to "a to "z. As in Vim (op_delete): a yank with no
+-- register named also goes to "0; a delete that is linewise, spans lines or used a motion
+-- of S.regOne goes to "1 (and "1-"8 move to "2-"9); a delete within a line with no
+-- register named goes to "-.
+function M.setReg(lines, linewise, yank)
     local name = S.reg
     S.reg = nil
+    local regOne = S.regOne
+    S.regOne = false
     if name == "_" then return end
     local entry = { lines = lines, line = linewise }
+    local regs = S.regs
+    if yank then
+        if not name then regs["0"] = entry end
+    else
+        if linewise or #lines > 1 or regOne then
+            for i = 9, 2, -1 do regs[tostring(i)] = regs[tostring(i - 1)] end
+            regs["1"] = entry
+        end
+        if not name and not linewise and #lines == 1 then regs["-"] = entry end
+    end
     if name and name:match("^%u$") then
         name = name:lower()
         local old = S.regs[name]
@@ -246,8 +261,8 @@ function M.setReg(lines, linewise)
             entry = { lines = merged, line = old.line or linewise }
         end
     end
-    if name and name:match("^%l$") then S.regs[name] = entry end
-    S.regs['"'] = entry
+    if name and name:match("^%l$") then regs[name] = entry end
+    regs['"'] = entry
 end
 
 -- The register the command named (S.reg), or the unnamed one; nil if it is empty.

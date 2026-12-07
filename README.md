@@ -111,6 +111,9 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `"{a-z}` before a yank, delete or put | Use register a-z (`"ayy`, `"ap`) |
 | `"{A-Z}` | Append to register a-z |
 | `"_` | Black hole: delete without changing any register |
+| `"0` | The last yank |
+| `"1`-`"9` | The last nine deletes of a line or more (`"1` is the newest) |
+| `"-` | The last delete within one line |
 | `m{a-z}` | Set a mark |
 | `q{a-z}` ... `q` | Record a macro into a register |
 | `@{a-z}`, `@@` | Play a macro (with a count: `3@a`), play the last one again |
@@ -285,7 +288,7 @@ openvim follows Vim (checked against Neovim by its test suite), but it is not a 
 
 - Patterns are Lua patterns, not Vim regular expressions
 - No split windows, tabs or buffers list
-- No numbered registers (`"0`-`"9`) and no system clipboard
+- No system clipboard
 - Marks do not move when lines are added or deleted above them
 - `.` does not repeat visual-mode changes or `d/pattern`
 - No tag objects (`it`, `at`)

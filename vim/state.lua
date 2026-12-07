@@ -36,6 +36,7 @@ function S.reset()
     -- registers: name -> { lines = {...}, line = linewise }; '"' is the unnamed register
     S.regs = { ['"'] = { lines = {}, line = true } }
     S.reg  = nil -- register named by the current command ("x), consumed by its yank or put
+    S.regOne = false -- the delete uses a motion whose text goes to "1 (see edit.setReg)
     S.marks = {} -- name -> { row, col }
 
     -- normal mode: keys of the command typed so far (tokens, see vim/input.lua)
