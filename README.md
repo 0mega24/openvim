@@ -313,6 +313,7 @@ Loaded the first time a file of the type opens (by extension, or `:set ft=`).
 |------|-------------------|
 | JSON (`.json`) | `:JsonCheck` checks the file and moves to the first error; `:JsonFormat [indent]` pretty-prints (key order and text kept); `:JsonMinify` writes one line. All take a range. Keys, strings, numbers and literals are highlighted. |
 | CSV (`.csv`, `.tsv`; `,` `;` or tab) | `:CsvAlign` pads the columns, `:CsvShrink` removes it; `:CsvSort {n}` sorts by column n below the header (numbers by value, `!` reverses, a range sorts those lines); `]c` / `<Tab>` and `[c` move by field; `:CsvColumn` names the column. Each column has its own colour. |
+| Markdown (`.md`) | Enter on a list item starts the next one (`-`, `1.`, `- [ ]`; Enter on an empty item ends the list); `:MdOutline` lists the headings (Enter jumps); `:MdPreview` shows the text as it reads (wrapped, bullets, code blocks, quotes). Headings, lists, code, bold and links are highlighted. |
 
 ---
 

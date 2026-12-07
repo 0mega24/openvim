@@ -94,6 +94,14 @@ function M.api(ft, where)
         edit.clampCursor()
     end
 
+    -- Replaces one line as part of the change in progress (no undo step of its own: for
+    -- use while inserting).
+    function api.setLine(row, text)
+        S.buf[row] = text
+        S.modified = true
+        syn.markBufDirty(row, false)
+    end
+
     function api.cursor() return S.cy, S.cx end
     function api.setCursor(row, col)
         S.cy = math.max(1, math.min(row, #S.buf))

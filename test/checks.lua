@@ -174,4 +174,52 @@ check("CSV columns are highlighted in turn", function()
     assert(n >= 4, "want a colour per column: " .. runs)
 end)
 
+-- -- Markdown (openvim-flo.4) --------------------------------------------------------
+
+check("Enter continues a Markdown list and ends it on an empty item", function()
+    local st = t.play({ "" }, "i- one<CR>two<Esc>", "f.md")
+    t.eq(table.concat(st.lines, "|"), "- one|- two", "bullets")
+    st = t.play({ "" }, "i  9. a<CR>b<Esc>", "f.md")
+    t.eq(table.concat(st.lines, "|"), "  9. a|  10. b", "numbers and indent")
+    st = t.play({ "" }, "i- [x] c<CR>d<Esc>", "f.md")
+    t.eq(table.concat(st.lines, "|"), "- [x] c|- [ ] d", "tasks")
+    st = t.play({ "" }, "i- a<CR><CR>text<Esc>", "f.md")
+    t.eq(table.concat(st.lines, "|"), "- a|text", "empty item ends the list")
+    st = t.play({ "" }, "iplain<CR>x<Esc>", "f.md")
+    t.eq(table.concat(st.lines, "|"), "plain|x", "not a list")
+end)
+
+check(":MdOutline lists the headings and Enter jumps", function()
+    local doc = { "# Title", "text", "```", "# not a heading", "```", "## Part two", "more" }
+    local st = t.play(doc, ":MdOutline<CR>", "f.md")
+    t.eq(st.mode, "view", "mode")
+    t.has(st.screen, "Title")
+    t.has(st.screen, "  Part two")
+    for _, line in ipairs(st.screen) do assert(not line:find("not a heading"), "code fence heading listed") end
+    st = t.play(doc, ":MdOutline<CR>j<CR>", "f.md")
+    t.eq(st.mode, "n", "back")
+    t.eq(st.row, 6, "jumped to Part two")
+end)
+
+check(":MdPreview renders headings, lists, code and wrapped text", function()
+    local doc = { "# Big title", "", "Some **bold** and `code` with a [link](http://x).",
+        "", "- item one", "1. first", "", "```", "local x = 1", "```", "> quoted" }
+    local st = t.play(doc, ":MdPreview<CR>", "f.md")
+    t.eq(st.mode, "view", "mode")
+    t.has(st.screen, "Big title")
+    t.has(st.screen, "Some bold and code with a link (http://x).")
+    t.has(st.screen, "\226\128\162 item one")
+    t.has(st.screen, "1. first")
+    t.has(st.screen, "    local x = 1")
+    t.has(st.screen, "| quoted")
+end)
+
+check("Markdown headings and code are highlighted, fences carry over lines", function()
+    local st = t.play({ "# Head", "```", "-- in code", "```" }, "j", "f.md")
+    local rows = {}
+    for runs in st.colors:gmatch("\n ([^\n]*)") do rows[#rows + 1] = runs end
+    assert(rows[1]:find("569cd6", 1, true), "heading colour: " .. rows[1])
+    assert(rows[3]:find("ce9178", 1, true), "code colour: " .. rows[3])
+end)
+
 return list

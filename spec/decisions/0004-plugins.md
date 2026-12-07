@@ -25,7 +25,8 @@ not be loaded.
   - `on("open"|"save"|"key", fn)`: `key` gets each typed key and the mode, and takes the key when
     it returns true.
   - `syntax(ft, tokenizer(line, state) -> segments, state, stateless)`, `filetype(ext, ft)`.
-  - Buffer and editor: `lines`, `setLines` (one undo step), `cursor`, `setCursor`, `message`,
+  - Buffer and editor: `lines`, `setLines` (one undo step), `setLine` (part of the change in
+    progress, for insert mode), `cursor`, `setCursor`, `message`,
     `view` (a read-only page), `exec` (an ex command), `feed` (keys), `filename`, and `state`,
     `config`, `colors` for anything else.
 
