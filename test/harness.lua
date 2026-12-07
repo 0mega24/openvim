@@ -14,10 +14,32 @@ local STEP_LIMIT = 10000000
 os.execute("mkdir -p test/.run") -- scratch files for the runs
 local realOpen = io.open
 fake.install(".")
+-- The user's folder /home/.vim (plugins) is test/home/.vim on the host.
+-- The bench sets M.userPlugins = false: it measures the editor without them.
+M.userPlugins = true
+local function hostPath(path)
+    return (path:gsub("^/home/%.vim/", M.userPlugins and "test/home/.vim/" or "test/.run/no-plugins/"))
+end
 io.open = function(path, mode)
     if path == "/home/.vimrc" or path:match("^/etc/vim/") then return nil, "no vimrc in tests" end
-    return realOpen(path, mode)
+    return realOpen(hostPath(path), mode)
 end
+local realLoadfile = loadfile
+loadfile = function(path, ...) return realLoadfile(hostPath(path), ...) end
+package.loaded.filesystem = {
+    isDirectory = function(path)
+        local ok = os.execute("test -d '" .. hostPath(path) .. "'")
+        return ok == true or ok == 0
+    end,
+    list = function(path)
+        local p = io.popen("ls '" .. hostPath(path) .. "' 2>/dev/null")
+        local names = {}
+        for name in p:lines() do names[#names + 1] = name end
+        p:close()
+        local i = 0
+        return function() i = i + 1; return names[i] end
+    end,
+}
 
 -- Opens `lines` as a file named like `filename`, plays `notation` and returns the final state:
 -- { lines, row, col, mode, message }, or nil and the error that ended the editor.
@@ -44,7 +66,12 @@ function M.play(lines, notation, filename, w, h)
     -- openvim unloads its modules at exit, so a reinstall needs no reboot (OpenOS caches them).
     assert(not package.loaded["vim.state"], "openvim left its modules loaded")
     local S = fake.finalState
-    return { lines = S.buf, row = S.cy, col = S.cx, mode = MODES[S.mode] or S.mode, message = S.message }
+    local screen = {}
+    for line in fake.finalScreen:gmatch("[^\n]+") do
+        if line:sub(1, 1) == "|" then screen[#screen + 1] = line:sub(2) end
+    end
+    return { lines = S.buf, row = S.cy, col = S.cx, mode = MODES[S.mode] or S.mode, message = S.message,
+        state = S, cfg = fake.finalCfg, screen = screen, colors = fake.finalScreen }
 end
 
 return M

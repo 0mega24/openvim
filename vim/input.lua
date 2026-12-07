@@ -56,6 +56,8 @@ local function dispatch(tok)
         require("vim.command").commandKey(tok)
     elseif mode == "search" then
         require("vim.command").searchKey(tok)
+    elseif mode == "view" then
+        require("vim.view").key(tok)
     end
     -- The keys typed in insert mode belong to the change that started it (for ".").
     if wasInsert and S.dotKeys then
@@ -86,16 +88,27 @@ local function atCommandStart()
     return true
 end
 
+-- The user's mappings of the mode, and the filetype plugin's ones for this file (they win).
 local function currentMaps()
     local m = MAP_MODE[S.mode]
-    return m and S.maps[m], m
+    if not m then return nil end
+    local ft = S.ftMaps[S.filetype]
+    return S.maps[m], m, ft and ft[m]
 end
 
-local function hasLonger(maps, lhs)
+local function lookup(maps, ftMaps, lhs)
+    return ftMaps and ftMaps[lhs] or maps[lhs]
+end
+
+local function longer(maps, lhs)
     for key in pairs(maps) do
         if #key > #lhs and key:sub(1, #lhs) == lhs then return true end
     end
     return false
+end
+
+local function hasLonger(maps, ftMaps, lhs)
+    return longer(maps, lhs) or (ftMaps ~= nil and longer(ftMaps, lhs))
 end
 
 local route -- defined below: mapping, then the mode
@@ -103,17 +116,18 @@ local route -- defined below: mapping, then the mode
 local function expand(entry)
     if S.mapDepth >= MAX_MAP_DEPTH then error("E223: recursive mapping", 0) end
     S.mapDepth = S.mapDepth + 1
-    local ok, err = pcall(M.play, entry.rhs, entry.noremap)
+    local ok, err
+    if entry.fn then ok, err = pcall(entry.fn) else ok, err = pcall(M.play, entry.rhs, entry.noremap) end
     S.mapDepth = S.mapDepth - 1
     if not ok then error(err, 0) end
 end
 
 -- Ends a wait: the longest start of the waiting keys that is a mapping runs (or else the
 -- first key goes on unmapped), and the keys after it are read again.
-local function resolve(maps, waiting)
+local function resolve(maps, ftMaps, waiting)
     local used = 1
     for n = #waiting, 1, -1 do
-        local entry = maps[table.concat(waiting, "", 1, n)]
+        local entry = lookup(maps, ftMaps, table.concat(waiting, "", 1, n))
         if entry then
             expand(entry)
             used = n
@@ -126,15 +140,15 @@ end
 
 -- Applies mappings to tok. Returns true when the mapping layer took the token.
 local function mapped(tok)
-    local maps, m = currentMaps()
-    if not maps or not next(maps) then return false end
+    local maps, m, ftMaps = currentMaps()
+    if not maps or (not next(maps) and not (ftMaps and next(ftMaps))) then return false end
     if #S.mapKeys == 0 and m ~= "i" and not atCommandStart() then return false end
     local waiting = S.mapKeys
     waiting[#waiting + 1] = tok
     local lhs = table.concat(waiting)
-    if hasLonger(maps, lhs) then return true end -- wait for more keys or the timeout
+    if hasLonger(maps, ftMaps, lhs) then return true end -- wait for more keys or the timeout
     S.mapKeys = {}
-    resolve(maps, waiting)
+    resolve(maps, ftMaps, waiting)
     return true
 end
 
@@ -147,7 +161,8 @@ function M.timeout()
     local waiting = S.mapKeys
     if #waiting == 0 then return end
     S.mapKeys = {}
-    resolve(currentMaps() or {}, waiting)
+    local maps, _, ftMaps = currentMaps()
+    resolve(maps or {}, ftMaps, waiting)
 end
 
 -- True while keys wait for a longer mapping (the main loop then pulls with a timeout).
@@ -160,6 +175,7 @@ function M.feed(tok, noremap)
         local rec = S.macroRec
         rec[#rec + 1] = tok
     end
+    if S.hooks.key and S.replay == 0 and require("vim.plugin").fire("key", tok, S.mode) then return end
     route(tok, noremap)
 end
 

@@ -28,6 +28,7 @@ function M.cmdSave(path)
         S.message = "No filename -- use :w <filename>"
         return false
     end
+    require("vim.plugin").fire("save", path)
     local bak     = path..".bak"
     local ok, err = writeFile(bak, S.buf)
     if not ok then
@@ -69,7 +70,11 @@ function M.cmdOpen(path)
     S.uLine     = nil
     S.redoStack = {}
     S.undoBase  = nil
+    S.mlCache   = {}
     syn.markBufDirty()
+    local plugin = require("vim.plugin")
+    plugin.loadFiletype(syn.detectSyntax())
+    plugin.fire("open", path)
 end
 
 return M

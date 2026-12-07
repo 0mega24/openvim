@@ -64,6 +64,9 @@ local CORE_FILES = {
     "/usr/lib/vim/insert.lua",
     "/usr/lib/vim/visual.lua",
     "/usr/lib/vim/command.lua",
+    "/usr/lib/vim/view.lua",
+    "/usr/lib/vim/help.lua",
+    "/usr/lib/vim/plugin.lua",
     "/etc/openvim/vimrc.template",
 }
 

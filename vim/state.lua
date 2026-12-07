@@ -77,6 +77,13 @@ function S.reset()
     S.lastSearch    = nil
     S.lastSearchDir = "/" -- '/' forward, '?' backward
     S.searchDir     = "/" -- direction being typed now
+    S.view          = nil   -- the page open in "view" mode (vim/view.lua)
+    S.userCommands  = {}    -- :Name commands from plugins: name -> { fn, desc }
+    S.hooks         = {}    -- plugin handlers: event -> { { fn, where }, ... } (vim/plugin.lua)
+    S.ftMaps        = {}    -- filetype plugin mappings: ft -> { n = {}, v = {}, i = {} }
+    S.ftLoaded      = {}    -- file types whose plugins have run
+    S.messageErr    = false -- S.message is an error (drawn in the error colours)
+    S.filetype      = nil   -- file type of the buffer ("lua", "json", ...); see vim/syntax.lua
     S.hlHidden      = false -- :noh hid the match highlight (until the next search)
     S.searchOp      = nil -- operator waiting for a / or ? motion (d/foo<CR>)
 

@@ -46,5 +46,5 @@
  1:4a4a6a/0 8:569cd6/0 14:d4d4d4/0 26:dcdcaa/0 40:d4d4d4/0 47:569cd6/0 50:d4d4d4/0 59:b5cea8/0 61:d4d4d4/0
 |  23   if stack.size < count then return nil, "not enough" end                  
  1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
-| NORMAL  test/.run/screen.lua                                          lua  1:1 
+| NORMAL  test/.run/screen.lua  "test/.run/screen.lua" 2000L            lua  1:1 
  1:0/cccccc

@@ -42,11 +42,24 @@ do
     end
 end
 
+-- File type by extension; plugins add more (api.filetype).
+M.EXT = { lua = "lua", json = "json", csv = "csv", tsv = "csv", md = "markdown", markdown = "markdown" }
+
+-- Highlighters by file type: tokenizer(line, state) -> segments, next state. Filetype plugins
+-- add theirs; stateless ones keep no state from line to line.
+M.tokenizers = {}
+M.stateless = {}
+
+-- The buffer's file type: :set syntax= (or filetype=) wins, then the extension.
 function M.detectSyntax()
     local cfg = require("vim.config").cfg
-    if cfg.syntax then return cfg.syntax end
-    if S.filename and S.filename:match("%.lua$") then return "lua" end
-    return "text"
+    local ft = cfg.syntax
+    if not ft then
+        local ext = S.filename and S.filename:match("%.([%w]+)$")
+        ft = ext and M.EXT[ext:lower()] or "text"
+    end
+    S.filetype = ft
+    return ft
 end
 
 function M.tokenizeLua(line, ml)
@@ -141,16 +154,20 @@ end
 -- Highlight segments of one line, tokenised when it is drawn: caching them for every line
 -- of a file cost megabytes (OC machines have about 2 MB).
 function M.segments(row)
-    return (M.tokenizeLua(S.buf[row] or "", S.mlCache[row]))
+    local tok = M.tokenizers[S.filetype]
+    if not tok then return {} end
+    return (tok(S.buf[row] or "", S.mlCache[row]))
 end
 
 -- Keeps mlCache: the multi-line comment/string state at the start of each line.
 function M.buildMlCache(syn)
-    if syn ~= "lua" then
+    local tok = M.tokenizers[syn]
+    if not tok or M.stateless[syn] then
         S.mlCache = {}; S.dirtyFrom = 1
         return
     end
     if S.dirtyFrom > #S.buf then return end
+    local isLua = syn == "lua"
     local start = S.dirtyFrom
     local ml    = start > 1 and S.mlCache[start] or nil
     local lastI = start
@@ -160,7 +177,7 @@ function M.buildMlCache(syn)
         -- Only [[ starts a multi-line comment or string and only ]] ends one: a line with
         -- neither keeps the state, with no need to tokenise it.
         local line, nextMl = S.buf[i] or "", ml
-        if line:find(ml and "]]" or "[[", 1, true) then nextMl = select(2, M.tokenizeLua(line, ml)) end
+        if not isLua or line:find(ml and "]]" or "[[", 1, true) then nextMl = select(2, tok(line, ml)) end
         if start > 1 and nextMl == S.mlCache[i+1] then
             ml = nextMl; break
         end
@@ -169,5 +186,7 @@ function M.buildMlCache(syn)
     if lastI > S.dirtyTo then S.dirtyTo = lastI end
     S.dirtyFrom = #S.buf + 1
 end
+
+M.tokenizers.lua = M.tokenizeLua
 
 return M

@@ -220,6 +220,26 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 | `:set tabstop={n}` / `:set ts={n}` | Set tab/indent width |
 | `:set scrolloff={n}` / `:set so={n}` | Lines to keep above/below cursor |
 | `:set timeoutlen={n}` / `:set tm={n}` | Milliseconds to wait for the rest of a mapping |
+| `:set filetype={ft}` / `:set ft={ft}` | Set the file type (`lua`, `json`, `csv`, `markdown`, `text`) |
+| `:set {option}!` / `:set {option}?` | Toggle / show an option |
+| `:set` | List every setting |
+
+`:set` also takes the config names that `:set` alone lists (`:set tabWidth=4`), and several
+options at once (`:set nonu ts=4`).
+
+---
+
+## Key Help
+
+| Command | Action |
+|---------|--------|
+| `:help` / `:h` | A page with the keys, your mappings, plugin commands and settings |
+| `:map` / `:nmap` ... with no keys | The mappings |
+| `:set` | The settings |
+
+On the page, `j` `k` `Ctrl+d` `Ctrl+u` `g` `G` scroll and `q` closes it. While a command waits for
+more keys, the status bar shows the keys typed so far and what may follow (after `g`:
+`gg top  gJ join ...`).
 
 ---
 
@@ -260,6 +280,28 @@ set tabstop=4
 set colorcolumn=100
 set syntax=lua
 ```
+
+---
+
+## Plugins
+
+A plugin is a Lua file in `/home/.vim/plugin/` (loaded at start) or `/home/.vim/ftplugin/<type>.lua`
+(loaded the first time a file of that type opens). It gets the plugin API as its argument:
+
+```lua
+local api = ...
+api.command("Upper", function(args, line1, line2)          -- :[range]Upper
+    local lines = api.lines(line1, line2)
+    for i, l in ipairs(lines) do lines[i] = l:upper() end
+    api.setLines(line1, line2, lines)                       -- one undo step
+end, "upper-case the lines")
+api.map("n", "<Space>h", function() api.message("hello") end)
+api.on("save", function(path) end)                          -- also "open" and "key"
+```
+
+The API also has `syntax` and `filetype` (highlighting for a new file type), `cursor`, `setCursor`,
+`view` (a page like `:help`), `exec` (an ex command) and `feed` (keys).
+`test/home/.vim/plugin/hello.lua` is a complete example; spec/decisions/0004-plugins.md has the rules.
 
 ---
 

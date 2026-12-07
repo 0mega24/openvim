@@ -101,6 +101,7 @@ local function stateKb()
 end
 
 local function bench()
+    harness.userPlugins = false
     local lines = sampleLua()
     local tot = { keys = 0, ms = 0, calls = 0, cpu = 0, retained = 0 }
     local row = "%-16s %6d %10.3f %10.2f %10.3f %8.0f"
@@ -184,9 +185,25 @@ local function commit()
     return (sha or "none") .. (dirty and "+dirty" or "")
 end
 
+-- Runs test/checks.lua; returns the names that failed.
+local function checks()
+    local failed = {}
+    local list = require("checks")
+    for _, c in ipairs(list) do
+        local ok, err = pcall(c.fn)
+        if not ok then
+            failed[#failed + 1] = c.name
+            print("CHECK FAILED: " .. c.name .. "\n  " .. tostring(err))
+        end
+    end
+    print(("checks %d/%d"):format(#list - #failed, #list))
+    return failed
+end
+
 local cmd, flag = ...
 if cmd == "test" then
     local _, _, failed = conformance(flag == "-v")
+    local checkFailed = checks()
     local baseline, regressed = readSet("test/baseline.txt"), {}
     for _, id in ipairs(failed) do
         if baseline[id] then regressed[#regressed + 1] = id end
@@ -199,7 +216,7 @@ if cmd == "test" then
         print("SCREENS CHANGED (diff with test/screens/<name>.txt; make screens if intended):\n  "
             .. table.concat(differ, "\n  "))
     end
-    if #regressed > 0 or #differ > 0 then os.exit(1) end
+    if #regressed > 0 or #differ > 0 or #checkFailed > 0 then os.exit(1) end
 elseif cmd == "screens" then
     screens(true)
     print("wrote test/screens/")

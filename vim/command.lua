@@ -215,12 +215,7 @@ local function mapCommand(name, arg)
     local spec = MAP_CMDS[name]
     if spec then
         local lhs, rhs = arg:match("^(%S+)%s+(.-)%s*$")
-        if not lhs then
-            local n = 0
-            for m in spec[1]:gmatch(".") do for _ in pairs(S.maps[m]) do n = n + 1 end end
-            S.message = n .. " mapping(s)"
-            return
-        end
+        if not lhs then return require("vim.help").mappings() end
         local key = table.concat(input.parse(lhs))
         local entry = { rhs = input.parse(rhs), noremap = spec[2], text = lhs .. " " .. rhs }
         for m in spec[1]:gmatch(".") do S.maps[m][key] = entry end
@@ -241,6 +236,74 @@ local function luaCommand(code)
     local f, err = load(code, "=:lua", "t", env)
     if not f then error(err, 0) end
     f()
+end
+
+-- -- Options ---------------------------------------------------------------------
+-- :set names (Vim's long and short ones, and the config names) and the config field each
+-- sets. The type comes from the field's value: boolean (name, noname, name!), number or
+-- string (name=value). after runs once the value changed.
+local function redraw() S.prevScrollY = -1 end
+local OPTIONS = {
+    number = { "showNumbers", redraw }, nu = { "showNumbers", redraw },
+    relativenumber = { "relativeNums", redraw }, rnu = { "relativeNums", redraw },
+    cursorline = { "cursorLine", redraw }, cul = { "cursorLine", redraw },
+    hlsearch = { "hlSearch", function() S.hlHidden = false end }, hls = { "hlSearch", function() S.hlHidden = false end },
+    colorcolumn = { "colorColumn", redraw }, cc = { "colorColumn", redraw },
+    tabstop = { "tabWidth" }, ts = { "tabWidth" }, shiftwidth = { "tabWidth" }, sw = { "tabWidth" },
+    timeoutlen = { "timeoutLen" }, tm = { "timeoutLen" },
+    scrolloff = { "scrollOff" }, so = { "scrollOff" },
+    syntax = { "syntax" }, syn = { "syntax" }, filetype = { "syntax" }, ft = { "syntax" },
+}
+-- Kinds of value for the fields that start as nil.
+local STRINGS = { syntax = true }
+
+local function afterSyntax()
+    syn.markBufDirty(1)
+    S.mlCache = {}
+    redraw()
+    require("vim.plugin").loadFiletype(syn.detectSyntax())
+end
+
+-- Sets one option from "name", "noname", "name!", "name?" or "name=value".
+local function setOne(item, cfg)
+    local name, op, value = item:match("^(%w+)([=!?]?)(.*)$")
+    if not name then error("E518: Unknown option: " .. item, 0) end
+    local off = false
+    local spec = OPTIONS[name]
+    if not spec and cfg.cfg[name] == nil and not STRINGS[name] then
+        if name:sub(1, 2) == "no" and (OPTIONS[name:sub(3)] or cfg.cfg[name:sub(3)] ~= nil) then
+            name, off = name:sub(3), true
+            spec = OPTIONS[name]
+        end
+    end
+    local key = spec and spec[1] or name
+    if cfg.cfg[key] == nil and not STRINGS[key] then error("E518: Unknown option: " .. item, 0) end
+    local old = cfg.cfg[key]
+    local kind = STRINGS[key] and "string" or type(old)
+    if op == "?" or (op == "" and kind ~= "boolean" and not off) then
+        S.message = name .. "=" .. tostring(old)
+        return
+    end
+    if kind == "boolean" then
+        if op == "=" then error("E474: Invalid argument: " .. item, 0) end
+        if op == "!" then cfg.cfg[key] = not old else cfg.cfg[key] = not off end
+    elseif kind == "number" then
+        local n = tonumber(value)
+        if op ~= "=" or not n then error("E521: Number required after =: " .. item, 0) end
+        cfg.cfg[key] = n
+    else
+        if op ~= "=" then error("E474: Invalid argument: " .. item, 0) end
+        cfg.cfg[key] = value ~= "" and value or nil
+    end
+    if key == "syntax" then afterSyntax() elseif spec and spec[2] then spec[2]() end
+    S.message = name .. "=" .. tostring(cfg.cfg[key])
+end
+
+-- :set with no argument (or "all") lists the settings; else each item in turn.
+function M.set(args)
+    local cfg = require("vim.config")
+    if args == "" or args == "all" then return require("vim.help").settings() end
+    for item in args:gmatch("%S+") do setOne(item, cfg) end
 end
 
 -- -- Ex command execution ------------------------------------------------------
@@ -270,7 +333,10 @@ function M.execCommand(cmd)
         end
         return
     end
-    local name, bang, arg = rest:match("^(%a+)(!?)%s*(.*)$")
+    local name, bang, arg = rest:match("^(%a[%w]*)(!?)%s*(.*)$")
+    local user = name and name:match("^%u") and S.userCommands[name]
+    if user then return user.fn(arg, r1, r2, bang == "!", hasRange) end
+    if name and name:match("^%u") then S.message = "E492: Not an editor command: " .. name; return end
     local f = name and RANGED[name]
     if f then return f(r1, r2, arg, hasRange, bang == "!") end
     if hasRange then S.message = "E481: No range allowed"; return end
@@ -301,40 +367,12 @@ function M.execCommand(cmd)
     elseif cmd:match("^so%s") or cmd:match("^source%s") then
         local path = cmd:match("%s+(.+)$")
         cfg.loadVimrc(path)
-    elseif cmd == "set number" or cmd == "set nu" then
-        cfg.cfg.showNumbers=true;  S.message="numbers on"
-    elseif cmd == "set nonumber" or cmd == "set nonu" then
-        cfg.cfg.showNumbers=false; S.message="numbers off"
-    elseif cmd == "set rnu" or cmd == "set relativenumber" then
-        cfg.cfg.relativeNums=true;  S.message="relative numbers on"
-    elseif cmd == "set nornu" or cmd == "set norelativenumber" then
-        cfg.cfg.relativeNums=false; S.message="relative numbers off"
     elseif cmd == "noh" or cmd == "nohlsearch" then
         S.hlHidden = true
-    elseif cmd == "set hls" or cmd == "set hlsearch" then
-        cfg.cfg.hlSearch = true; S.hlHidden = false
-    elseif cmd == "set nohls" or cmd == "set nohlsearch" then
-        cfg.cfg.hlSearch = false
-    elseif cmd == "set cul" or cmd == "set cursorline" then
-        cfg.cfg.cursorLine=true;  S.message="cursorline on"
-    elseif cmd == "set nocul" or cmd == "set nocursorline" then
-        cfg.cfg.cursorLine=false; S.message="cursorline off"
-    elseif cmd:match("^set syntax=") then
-        local s = cmd:match("^set syntax=(.+)")
-        cfg.cfg.syntax = (s=="lua" or s=="text") and s or nil
-        syn.markBufDirty(1); S.message="syntax: "..(cfg.cfg.syntax or "auto")
-    elseif cmd:match("^set colorcolumn=(%d+)$") then
-        cfg.cfg.colorColumn = tonumber(cmd:match("(%d+)$"))
-        S.message = "colorcolumn="..cfg.cfg.colorColumn
-    elseif cmd:match("^set tabstop=(%d+)$") or cmd:match("^set ts=(%d+)$") then
-        cfg.cfg.tabWidth = tonumber(cmd:match("(%d+)$"))
-        S.message = "tabwidth="..cfg.cfg.tabWidth
-    elseif cmd:match("^set timeoutlen=(%d+)$") or cmd:match("^set tm=(%d+)$") then
-        cfg.cfg.timeoutLen = tonumber(cmd:match("(%d+)$"))
-        S.message = "timeoutlen="..cfg.cfg.timeoutLen
-    elseif cmd:match("^set scrolloff=(%d+)$") or cmd:match("^set so=(%d+)$") then
-        cfg.cfg.scrollOff = tonumber(cmd:match("(%d+)$"))
-        S.message = "scrolloff="..cfg.cfg.scrollOff
+    elseif cmd == "help" or cmd == "h" then
+        require("vim.help").keys()
+    elseif cmd == "set" or cmd:match("^set%s") then
+        M.set(cmd:match("^set%s*(.*)$"))
     else
         S.message = "Unknown command: "..cmd
     end

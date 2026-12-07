@@ -54,6 +54,9 @@ local FILES = {
     { "vim/insert.lua",     "/usr/lib/vim/insert.lua"        },
     { "vim/visual.lua",     "/usr/lib/vim/visual.lua"        },
     { "vim/command.lua",    "/usr/lib/vim/command.lua"       },
+    { "vim/view.lua",       "/usr/lib/vim/view.lua"          },
+    { "vim/help.lua",       "/usr/lib/vim/help.lua"          },
+    { "vim/plugin.lua",     "/usr/lib/vim/plugin.lua"        },
     { "vimrc.template",     "/etc/openvim/vimrc.template"    },
     { "uninstall.lua",      "/usr/bin/openvim-uninstall"     },
 }

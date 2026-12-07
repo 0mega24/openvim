@@ -125,7 +125,8 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
     if #rows == 0 then return end
     local width  = toCol - fromCol + 1
     local scrX   = nw + fromCol - S.scrollX
-    local baseFg = synType == "lua" and syn.SYN.normal or 0xffffff
+    local tokenize = syn.tokenizers[synType]
+    local baseFg = tokenize and syn.SYN.normal or 0xffffff
     local cc     = cfg.cfg.colorColumn
     if not (cc and cc > 0 and cc >= fromCol and cc <= toCol) then cc = nil end
     local visual = S.mode == "visual" and require("vim.visual")
@@ -143,7 +144,7 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
             local line     = S.buf[bufRow]
             local raw      = line:sub(fromCol, toCol)
             addCell(base, baseFg, lineBg, scrX, row, raw..string.rep(" ", width-#raw))
-            if synType == "lua" then
+            if tokenize then
                 addTokens(tokens, row, line, syn.segments(bufRow), fromCol, toCol, nw, lineBg)
             end
             if hl then
@@ -226,15 +227,23 @@ local function drawStatusBar(nw, synType)
     local left  = string.format(" %s  %s%s ", modeLabel,
                                 S.filename or "[No Name]",
                                 S.modified and " [+]" or "")
-    local right = string.format(" %s  %d:%d ", synType, S.cy, S.cx)
-    local mx = math.floor((S.W-#S.message)/2)+1
-    local key = left .. "\0" .. S.message
+    -- Keys typed so far of a command that waits for more (Vim's showcmd), and what may follow.
+    local pending, msg = "", S.message
+    if S.mode == "normal" or S.mode == "visual" or S.mode == "insert" then
+        pending = table.concat(S.mode == "insert" and {} or S.keys) .. table.concat(S.mapKeys)
+        if msg == "" and #S.keys > 0 and S.mode ~= "insert" then msg = require("vim.help").hint(S.keys) or "" end
+    end
+    local right = string.format(" %s%s  %d:%d ", pending ~= "" and (pending .. "  ") or "", synType, S.cy, S.cx)
+    -- Centred, or after the left part when that would cover it; cut to fit before the right.
+    local mx = math.max(math.floor((S.W-#msg)/2)+1, #left+2)
+    if #msg > S.W - #right - mx then msg = msg:sub(1, math.max(0, S.W - #right - mx)) end
+    local key = left .. "\0" .. msg .. (S.messageErr and "\1" or "")
     -- Most keys change only the position: draw just that part, padded to the old width.
     if key == S.prevStatus then
         if right == S.prevRight then return end
         local w = math.max(#right, #S.prevRight)
         local x = S.W - w + 1
-        if x > #left and (#S.message == 0 or x > mx + #S.message) then
+        if x > #left and (#msg == 0 or x > mx + #msg) then
             setColor(0x000000, 0xcccccc)
             gpu.set(x, S.H, string.rep(" ", w - #right) .. right)
             S.prevRight = right
@@ -244,7 +253,11 @@ local function drawStatusBar(nw, synType)
     setColor(0x000000, 0xcccccc)
     gpu.fill(1, S.H, S.W, 1, " ")
     gpu.set(1, S.H, left)
-    if #S.message > 0 and mx > #left+1 then gpu.set(mx, S.H, S.message) end
+    if #msg > 0 then
+        if S.messageErr then setColor(0xffffff, 0xaa0000) end
+        gpu.set(mx, S.H, msg)
+        setColor(0x000000, 0xcccccc)
+    end
     if S.W-#right+1 > #left then gpu.set(S.W-#right+1, S.H, right) end
     S.prevStatus, S.prevRight = key, right
 end
@@ -255,6 +268,13 @@ function M.render()
     local edit = require("vim.edit")
     S.W, S.H  = gpu.getResolution()
     S.textH   = S.H - 1
+    if S.mode == "view" then
+        require("vim.view").draw(gpu)
+        invalidateColorCache()
+        S.prevMode, S.prevStatus = "view", nil
+        term.setCursor(1, S.H)
+        return
+    end
     edit.adjustScroll()
 
     local nw      = cfg.numWidth()

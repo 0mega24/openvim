@@ -28,6 +28,7 @@ local function main(args)
     -- Try to load user vimrc on startup.
     pcall(cfg.loadVimrc, "/home/.vimrc")
     pcall(cfg.loadVimrc, "/etc/vim/vimrc")
+    require("vim.plugin").startup()
 
     if args and args[1] then
         fio.cmdOpen(args[1])
@@ -56,7 +57,7 @@ local function main(args)
             if not ok then S.message = tostring(err) end
             edit.clampCursor()
         elseif evType == "key_down" then
-            S.message = ""
+            S.message, S.messageErr = "", false
             local tok = input.token(a1, a2)
             if tok then
                 local ok, err = pcall(function()
