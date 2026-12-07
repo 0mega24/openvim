@@ -18,6 +18,18 @@ insert: C-u deletes to line start
 insert: arrows move in insert
 insert: 3i repeats insert
 insert: count o repeats lines
+map: nnoremap runs the keys
+map: count before a mapping
+map: nmap is mapped again
+map: nnoremap is not mapped again
+map: leader
+map: mapping to an ex command
+map: inoremap jk leaves insert
+map: insert key that starts no mapping
+map: vnoremap
+map: nunmap
+map: dot repeats the mapped change
+map: macro holds the typed keys
 motion: l moves right
 motion: h stops at column 1
 motion: w next word

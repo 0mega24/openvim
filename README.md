@@ -213,9 +213,35 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 
 ---
 
+## Key Mappings
+
+| Command | Mode |
+|---------|------|
+| `:nnoremap {lhs} {rhs}` / `:nmap` | Normal |
+| `:vnoremap {lhs} {rhs}` / `:vmap` (`:xnoremap`) | Visual |
+| `:inoremap {lhs} {rhs}` / `:imap` | Insert |
+| `:noremap {lhs} {rhs}` / `:map` | Normal and visual |
+| `:nunmap {lhs}`, `:vunmap`, `:iunmap`, `:unmap` | Remove a mapping |
+
+`{lhs}` and `{rhs}` use key names: `<CR>` `<Esc>` `<BS>` `<Tab>` `<Space>` `<Up>` `<C-x>` `<lt>` and
+`<leader>` (set with `:let mapleader = " "`, default `\`). The `nore` forms do not map their result again.
+A mapping can run an ex command or Lua (`S` is the editor state):
+
+```
+let mapleader = " "
+nnoremap <leader>w :w<CR>
+inoremap jk <Esc>
+nnoremap <leader>t :lua S.message = os.date()<CR>
+```
+
+A mapping runs as soon as its keys are typed; there is no timeout as in Vim. Macros record the
+keys as typed, and `.` repeats the change the mapping made.
+
+---
+
 ## Configuration (`.vimrc`)
 
-openvim loads `/home/.vimrc` on startup if it exists. Any `:set` command that works interactively can be placed there:
+openvim loads `/home/.vimrc` on startup if it exists. Every line runs as an ex command (`:set`, mappings, `:let mapleader`); `/etc/openvim/vimrc.template` shows them all:
 
 ```
 set rnu

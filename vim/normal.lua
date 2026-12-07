@@ -788,7 +788,7 @@ CMDS["."] = function(n, hadCount)
     end
     for _, k in ipairs(c.keys) do keys[#keys + 1] = k end
     S.inDot = true
-    local ok, err = pcall(require("vim.input").play, keys)
+    local ok, err = pcall(require("vim.input").play, keys, true) -- keys after mapping
     S.inDot = false
     if not ok then error(err, 0) end
 end

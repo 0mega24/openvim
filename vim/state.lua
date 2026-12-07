@@ -39,6 +39,13 @@ function S.reset()
     -- normal mode: keys of the command typed so far (tokens, see vim/input.lua)
     S.keys = {}
 
+    -- mappings (see vim/input.lua): per mode n, v, i; keys waiting for a longer match;
+    -- how deep mappings are playing; the <leader> key
+    S.maps     = { n = {}, v = {}, i = {} }
+    S.mapKeys  = {}
+    S.mapDepth = 0
+    S.leader   = "\\"
+
     -- insert mode: count and kind of the command that started it, and the keys typed,
     -- so "3ifoo<Esc>" and "2ox<Esc>" can repeat the text; replace is true for R
     S.insCount = 1

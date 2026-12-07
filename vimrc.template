@@ -63,6 +63,26 @@
 " set syntax=text
 
 
+" --- Key mappings -------------------------------------------------------------
+
+" Map keys to other keys. nnoremap works in normal mode, vnoremap in visual mode,
+" inoremap in insert mode; the "nore" forms do not map the result again (use them
+" unless you want that). <leader> is the key set by mapleader (default \).
+" Key names: <CR> <Esc> <BS> <Tab> <Space> <Up> <Down> <Left> <Right> <C-x> <lt> (a <).
+"
+" let mapleader = " "
+" nnoremap <leader>w :w<CR>
+" nnoremap <leader>q :q<CR>
+" inoremap jk <Esc>
+" nnoremap Y y$
+" vnoremap > >gv
+"
+" A mapping can run Lua; S is the editor state:
+" nnoremap <leader>t :lua S.message = os.date()<CR>
+"
+" :nunmap {lhs} removes a mapping; :map lists how many there are.
+
+
 " --- Example: config tuned for writing Lua on a small OC screen --------------
 
 " set number

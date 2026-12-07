@@ -1,0 +1,61 @@
+# Mappings, made by typing the :map command, so Neovim and openvim run the same keys.
+
+== nnoremap runs the keys
+keys: :nnoremap Q dd<CR>Q
+|one
+|two
+
+== count before a mapping
+keys: :nnoremap Q dd<CR>2Q
+|one
+|two
+|three
+
+== nmap is mapped again
+keys: :nnoremap Q dd<CR>:nmap W Q<CR>W
+|one
+|two
+
+== nnoremap is not mapped again
+keys: :nnoremap x dd<CR>:nnoremap W x<CR>W
+|one
+|two
+
+== leader
+keys: :let mapleader=","<CR>:nnoremap <lt>leader>d dd<CR>j,d
+|one
+|two
+|three
+
+== mapping to an ex command
+keys: :nnoremap Q :s/a/b/g<lt>CR><CR>Q
+|aaa
+
+== inoremap jk leaves insert
+keys: :inoremap jk <lt>Esc><CR>ifoojkx
+|bar
+
+== insert key that starts no mapping
+keys: :inoremap jk <lt>Esc><CR>ijx<Esc>
+|bar
+
+== vnoremap
+keys: :vnoremap Q d<CR>vlQ
+|abcd
+
+== nunmap
+keys: :nnoremap x dd<CR>:nunmap x<CR>x
+|one
+|two
+
+== dot repeats the mapped change
+keys: :nnoremap Q dd<CR>Q.
+|one
+|two
+|three
+
+== macro holds the typed keys
+keys: :nnoremap Q dd<CR>qaQq@a
+|one
+|two
+|three

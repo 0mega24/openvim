@@ -41,13 +41,9 @@ function M.token(char, code)
     return string.char(char)
 end
 
--- Sends one token to the current mode. Macro recording and the insert part of a dot
--- repeat are captured here, because every key of every mode passes through.
-function M.feed(tok)
-    if S.recording and S.replay == 0 then
-        local rec = S.macroRec
-        rec[#rec + 1] = tok
-    end
+-- Sends one token to the current mode, with no mapping. The insert part of a dot repeat
+-- is captured here, because every key of every mode passes through.
+local function dispatch(tok)
     local wasInsert = S.mode == "insert"
     local mode = S.mode
     if mode == "normal" then
@@ -71,23 +67,97 @@ function M.feed(tok)
     end
 end
 
--- Plays tokens back (macros, dot repeat, :normal). Nested plays are not recorded again.
-function M.play(tokens)
+-- -- Mappings ---------------------------------------------------------------------
+-- S.maps[mode][lhs] = { rhs = tokens, noremap = bool, text = "lhs rhs" as typed }, with
+-- mode n, v or i and lhs the concatenated tokens. Keys that start a mapping wait in
+-- S.mapKeys. There is no timeout (Vim's 'timeoutlen'): a full match runs at once, and a
+-- key that ends every possible match sends the waiting keys on unmapped.
+
+local MAP_MODE = { normal = "n", visual = "v", insert = "i" }
+local MAX_MAP_DEPTH = 50
+
+-- True when normal and visual mode are at the start of a command (only a count and a
+-- register typed), where Vim applies normal and visual mappings.
+local function atCommandStart()
+    local keys, i = S.keys, 1
+    if keys[1] == '"' then i = 3 end
+    for k = i, #keys do
+        if not keys[k]:match("^%d$") then return false end
+    end
+    return true
+end
+
+-- Applies mappings to tok. Returns true when the mapping layer took the token.
+local function mapped(tok)
+    local m = MAP_MODE[S.mode]
+    local maps = m and S.maps[m]
+    if not maps or not next(maps) then return false end
+    if #S.mapKeys == 0 and m ~= "i" and not atCommandStart() then return false end
+    local waiting = S.mapKeys
+    waiting[#waiting + 1] = tok
+    local lhs = table.concat(waiting)
+    local entry = maps[lhs]
+    if entry then
+        S.mapKeys = {}
+        if S.mapDepth >= MAX_MAP_DEPTH then error("E223: recursive mapping", 0) end
+        S.mapDepth = S.mapDepth + 1
+        local ok, err = pcall(M.play, entry.rhs, entry.noremap)
+        S.mapDepth = S.mapDepth - 1
+        if not ok then error(err, 0) end
+        return true
+    end
+    for key in pairs(maps) do
+        if key:sub(1, #lhs) == lhs then return true end
+    end
+    S.mapKeys = {}
+    for _, t in ipairs(waiting) do dispatch(t) end
+    return true
+end
+
+-- Sends one token to the current mode, through the mappings. Macro recording is done
+-- here, so a macro holds the keys as typed, before mapping.
+function M.feed(tok, noremap)
+    if S.recording and S.replay == 0 then
+        local rec = S.macroRec
+        rec[#rec + 1] = tok
+    end
+    if noremap or not mapped(tok) then dispatch(tok) end
+end
+
+-- Plays tokens back (macros, dot repeat, :normal, mappings). Nested plays are not
+-- recorded again. noremap: the tokens are not mapped (a :noremap right-hand side).
+function M.play(tokens, noremap)
     S.replay = S.replay + 1
     local ok, err = pcall(function()
-        for _, tok in ipairs(tokens) do M.feed(tok) end
+        for _, tok in ipairs(tokens) do M.feed(tok, noremap) end
     end)
     S.replay = S.replay - 1
     if not ok then error(err, 0) end
 end
 
--- Splits key notation ("dw", "ifoo<Esc>") into tokens, for :normal and macros typed as text.
+-- Key names in notation, in any case, and the token each one stands for.
+local NAMES = {
+    cr = "<CR>", enter = "<CR>", ["return"] = "<CR>", esc = "<Esc>", bs = "<BS>",
+    tab = "<Tab>", del = "<Del>", up = "<Up>", down = "<Down>", left = "<Left>",
+    right = "<Right>", home = "<Home>", ["end"] = "<End>", pageup = "<PageUp>",
+    pagedown = "<PageDown>", space = " ", lt = "<", bar = "|", bslash = "\\",
+}
+
+-- Splits key notation ("dw", "ifoo<Esc>", "<leader>w", "<c-d>") into tokens, for
+-- mappings, :normal and macros kept as text. A <...> that names no key stays as text.
 function M.parse(s)
     local out, i = {}, 1
     while i <= #s do
-        local name, stop = s:match("^(<[%w%-]+>)()", i)
-        if name then
-            out[#out + 1] = name
+        local name, stop = s:match("^<([%w%-]+)>()", i)
+        local lower = name and name:lower()
+        if lower and NAMES[lower] then
+            out[#out + 1] = NAMES[lower]
+            i = stop
+        elseif lower and lower:match("^c%-%a$") then
+            out[#out + 1] = "<C-" .. lower:sub(3) .. ">"
+            i = stop
+        elseif lower == "leader" then
+            for k = 1, #S.leader do out[#out + 1] = S.leader:sub(k, k) end
             i = stop
         else
             out[#out + 1] = s:sub(i, i)

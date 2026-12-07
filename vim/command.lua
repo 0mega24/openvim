@@ -197,6 +197,51 @@ RANGED.sort = RANGED.sor
 RANGED.s = function(r1, r2, arg) substitute(r1, r2, arg) end
 RANGED.substitute = RANGED.s
 
+-- -- Mappings --------------------------------------------------------------------
+
+-- :map family: name -> modes and whether the right-hand side is mapped again.
+local MAP_CMDS = {
+    map = { "nv", false }, noremap = { "nv", true }, no = { "nv", true },
+    nmap = { "n", false }, nnoremap = { "n", true }, nn = { "n", true },
+    vmap = { "v", false }, vnoremap = { "v", true }, vn = { "v", true },
+    xmap = { "v", false }, xnoremap = { "v", true },
+    imap = { "i", false }, inoremap = { "i", true }, ino = { "i", true },
+}
+local UNMAP_CMDS = { unmap = "nv", nunmap = "n", vunmap = "v", xunmap = "v", iunmap = "i" }
+
+local function mapCommand(name, arg)
+    local input = require("vim.input")
+    local spec = MAP_CMDS[name]
+    if spec then
+        local lhs, rhs = arg:match("^(%S+)%s+(.-)%s*$")
+        if not lhs then
+            local n = 0
+            for m in spec[1]:gmatch(".") do for _ in pairs(S.maps[m]) do n = n + 1 end end
+            S.message = n .. " mapping(s)"
+            return
+        end
+        local key = table.concat(input.parse(lhs))
+        local entry = { rhs = input.parse(rhs), noremap = spec[2], text = lhs .. " " .. rhs }
+        for m in spec[1]:gmatch(".") do S.maps[m][key] = entry end
+        return
+    end
+    local key = table.concat(input.parse(arg:match("^%s*(%S+)") or ""))
+    local found = false
+    for m in UNMAP_CMDS[name]:gmatch(".") do
+        if S.maps[m][key] then S.maps[m][key] = nil; found = true end
+    end
+    if not found then S.message = "E31: No such mapping" end
+end
+
+-- :lua runs a chunk of Lua; S (the editor state) is in scope. Mappings use it to call
+-- functions: :nnoremap <leader>t :lua S.message = os.date()<CR>
+local function luaCommand(code)
+    local env = setmetatable({ S = S }, { __index = _ENV })
+    local f, err = load(code, "=:lua", "t", env)
+    if not f then error(err, 0) end
+    f()
+end
+
 -- -- Ex command execution ------------------------------------------------------
 
 function M.execCommand(cmd)
@@ -228,6 +273,13 @@ function M.execCommand(cmd)
     local f = name and RANGED[name]
     if f then return f(r1, r2, arg, hasRange, bang == "!") end
     if hasRange then S.message = "E481: No range allowed"; return end
+    if name and (MAP_CMDS[name] or UNMAP_CMDS[name]) then return mapCommand(name, arg) end
+    if name == "lua" then return luaCommand(arg) end
+    local leader = rest:match("^let%s+mapleader%s*=%s*[\"'](.-)[\"']$")
+    if leader then
+        S.leader = (leader == "\\<Space>" or leader == "<Space>") and " " or leader
+        return
+    end
     cmd = rest
 
     if cmd == "w" then
