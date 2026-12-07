@@ -1,0 +1,7 @@
+# Lua 5.3 as OpenComputers runs it; 100 columns as the rest of the repo.
+syntax = "Lua53"
+column_width = 100
+indent_type = "Spaces"
+indent_width = 4
+quote_style = "AutoPreferDouble"
+call_parentheses = "Always"

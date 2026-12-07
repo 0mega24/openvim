@@ -10,7 +10,11 @@
     in {
       devShells = forAll (pkgs: {
         # lua5_3: the Lua that OpenComputers runs. neovim: the oracle for the expected results.
-        default = pkgs.mkShell { packages = [ pkgs.lua5_3 pkgs.neovim ]; };
+        # stylua, luacheck: format and lint. python3, ffmpeg: tools/demo.py records the README
+        # demos from a running Ocelot.
+        default = pkgs.mkShell {
+          packages = [ pkgs.lua5_3 pkgs.neovim pkgs.stylua pkgs.lua53Packages.luacheck pkgs.python3 pkgs.ffmpeg ];
+        };
       });
     };
 }

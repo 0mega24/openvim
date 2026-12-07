@@ -5,16 +5,17 @@ Runs in OpenOS on a real or emulated OC computer (Ocelot Desktop). Status: in us
 on a measured score (docs/score.tsv).
 
 ## Build and test
-Dev environment: the Nix flake (`lua5_3`, the Lua OC runs, and `neovim`, the oracle). The make verbs enter it.
+Dev environment: the Nix flake (`lua5_3`, the Lua OC runs; `neovim`, the oracle; `stylua`, `luacheck`;
+`python3` and `ffmpeg` for the demo recorder). The make verbs enter it.
 
 | Verb | Does |
 |---|---|
 | `make build` | nothing to build (Lua); prints why |
 | `make test` | plays every case in `test/cases/` on the host and compares with `test/expected/`; fails if a case in `test/baseline.txt` fails |
-| `make lint` | `luac -p` on every Lua file (Lua 5.3 syntax) |
-| `make fmt` / `make fmt-check` | no formatter yet; prints why |
+| `make lint` | `luac -p` (Lua 5.3 syntax) and `luacheck` (`.luacheckrc`) on every Lua file |
+| `make fmt` / `make fmt-check` | StyLua (`stylua.toml`): write / check the format |
 | `make quick` | source files must be ASCII (OC fonts and the installer break on other bytes) |
-| `make check` | quick, lint, test, build. The merge gate (no CI). |
+| `make check` | quick, fmt-check, lint, test, build. The merge gate (no CI). |
 | `make oracle` | regenerate `test/expected/` with real Neovim |
 | `make baseline` | write the cases that pass now to `test/baseline.txt` |
 | `make bench` / `make score` | render and CPU cost; `score` also appends a line to `docs/score.tsv` |
