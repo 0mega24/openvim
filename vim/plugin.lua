@@ -11,6 +11,9 @@ local M = {}
 
 M.USER_DIR = "/home/.vim"
 
+-- The filetype plugins in vim/ftplugin/; a require of a missing one costs a path search.
+local SHIPPED = { json = true, csv = true, markdown = true }
+
 local function report(where, err)
     S.message = "plugin " .. where .. ": " .. tostring(err)
     S.messageErr = true
@@ -121,13 +124,19 @@ function M.api(ft, where)
     return api
 end
 
+local function exists(path)
+    local ok, fs = pcall(require, "filesystem")
+    if ok and fs.exists then return fs.exists(path) end
+    local f = io.open(path)
+    if f then f:close() end
+    return f ~= nil
+end
+
 -- Runs one plugin file with the API.
 local function run(path, ft)
+    if not exists(path) then return end
     local f, err = loadfile(path)
-    if not f then
-        if not tostring(err):match("No such file") and not tostring(err):match("cannot open") then report(path, err) end
-        return
-    end
+    if not f then return report(path, err) end
     local ok, perr = pcall(f, M.api(ft, path))
     if not ok then report(path, perr) end
 end
@@ -150,13 +159,11 @@ end
 function M.loadFiletype(ft)
     if not ft or S.ftLoaded[ft] then return end
     S.ftLoaded[ft] = true
-    local name = "vim.ftplugin." .. ft
-    local ok, mod = pcall(require, name)
-    if ok and type(mod) == "function" then
-        local rok, err = pcall(mod, M.api(ft, name))
-        if not rok then report(name, err) end
-    elseif not ok and not tostring(mod):match("module '" .. name:gsub("%.", "%%.") .. "' not found") then
-        report(name, mod)
+    if SHIPPED[ft] then
+        local name = "vim.ftplugin." .. ft
+        local ok, mod = pcall(require, name)
+        if ok then ok, mod = pcall(mod, M.api(ft, name)) end
+        if not ok then report(name, mod) end
     end
     run(M.USER_DIR .. "/ftplugin/" .. ft .. ".lua", ft)
 end

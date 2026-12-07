@@ -56,6 +56,7 @@ local FILES = {
     { "vim/command.lua",    "/usr/lib/vim/command.lua"       },
     { "vim/view.lua",       "/usr/lib/vim/view.lua"          },
     { "vim/colors.lua",     "/usr/lib/vim/colors.lua"        },
+    { "vim/colors/tier2.lua", "/usr/lib/vim/colors/tier2.lua" },
     { "vim/help.lua",       "/usr/lib/vim/help.lua"          },
     { "vim/plugin.lua",     "/usr/lib/vim/plugin.lua"        },
     { "vim/ftplugin/json.lua", "/usr/lib/vim/ftplugin/json.lua" },
