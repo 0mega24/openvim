@@ -68,6 +68,7 @@ function M.cmdOpen(path)
     S.undoStack = {}
     S.uLine     = nil
     S.redoStack = {}
+    S.undoBase  = nil
     syn.markBufDirty()
 end
 

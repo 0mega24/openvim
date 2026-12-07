@@ -343,6 +343,11 @@ function M.render()
         drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
     end
 
+    -- Rows that were past the end of the buffer ("~" over the gutter) and hold lines now.
+    if not full and #S.buf > S.prevBufLen then
+        redrawGutter(nw, math.max(1, S.prevBufLen + 1 - S.scrollY), math.min(S.textH, #S.buf - S.scrollY))
+    end
+
     if full or S.mode == "command" or S.mode == "search" then S.prevStatus = nil end
     if S.mode == "command" then
         setColor(0xffffff, 0x000000)

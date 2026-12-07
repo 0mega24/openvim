@@ -53,3 +53,15 @@ keys: x3.
 == U is undo line
 keys: xxU
 |abcd
+
+== an insert that changes nothing is no undo step
+keys: ddi<Esc>u
+|one
+|two
+
+== undo and redo a change in the middle
+keys: jddjp<C-r>uu<C-r>
+|one
+|two
+|three
+|four

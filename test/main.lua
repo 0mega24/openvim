@@ -137,6 +137,7 @@ local SCREENS = {
     { "search", "/foo<CR>" },
     { "substitute", ":%s/end/END/g<CR>" },
     { "delete-undo", "5Gdddddu" },
+    { "undo-at-end", "Gkdddduu" },
 }
 
 -- Compares each screen with test/screens/<name>.txt (or writes them all with update=true).
@@ -157,9 +158,11 @@ local function screens(update)
             local want = f and f:read("a")
             if f then f:close() end
             if got ~= want then differ[#differ + 1] = sc[1] end
+            if fake.finalScreen ~= fake.fullScreen then differ[#differ + 1] = sc[1] .. " (stale)" end
         end
     end
     print(("screens %d/%d same"):format(#SCREENS - #differ, #SCREENS))
+    for _, name in ipairs(differ) do print("  differs: " .. name) end
     return differ
 end
 

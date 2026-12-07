@@ -158,6 +158,8 @@ undo: dot repeats insert
 undo: dot repeats cw
 undo: count dot
 undo: U is undo line
+undo: an insert that changes nothing is no undo step
+undo: undo and redo a change in the middle
 visual: v enters visual
 visual: v d deletes selection
 visual: v y yanks

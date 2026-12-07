@@ -4,41 +4,87 @@ local M   = {}
 
 -- -- Undo / redo ---------------------------------------------------------------
 
+-- An undo step is a diff: { first, old, count, cx, cy }. Lines first..first+count-1 of the
+-- buffer replace by the lines in old to undo it; (cx, cy) is the cursor before the change.
+-- snapshot() keeps one full copy of the buffer (S.undoBase); the next snapshot, undo or redo
+-- turns it into a diff against the buffer then (the lines between the common start and end),
+-- so the stack holds only the changed lines.
+
+-- Turns S.undoBase into an undo step. A change that changed nothing is no step (as in Vim).
+local function finishStep()
+    local base = S.undoBase
+    if not base then return end
+    S.undoBase = nil
+    local a, b = base.buf, S.buf
+    local n = math.min(#a, #b)
+    local p = 0
+    while p < n and a[p+1] == b[p+1] do p = p + 1 end
+    if p == #a and p == #b then return end
+    local sfx = 0
+    while sfx < n - p and a[#a-sfx] == b[#b-sfx] do sfx = sfx + 1 end
+    local old = {}
+    for i = p + 1, #a - sfx do old[#old+1] = a[i] end
+    table.insert(S.undoStack, { first = p + 1, old = old, count = #b - sfx - p, cx = base.cx, cy = base.cy })
+    if #S.undoStack > S.MAX_UNDO then table.remove(S.undoStack, 1) end
+end
+
 -- Saves the buffer for undo. While S.batchUndo is set (:g, :normal over a range) the
 -- commands it runs share the one snapshot taken before them.
 function M.snapshot()
     if S.batchUndo then return end
+    finishStep()
     -- U restores the line as it was before the changes made on it in a row.
     if not S.uLine or S.uLine.row ~= S.cy then S.uLine = { row = S.cy, text = S.buf[S.cy] } end
-    local s = { buf={}, cx=S.cx, cy=S.cy }
-    for i,l in ipairs(S.buf) do s.buf[i]=l end
-    table.insert(S.undoStack, s)
-    if #S.undoStack > S.MAX_UNDO then table.remove(S.undoStack, 1) end
+    local copy = {}
+    for i, l in ipairs(S.buf) do copy[i] = l end
+    S.undoBase = { buf = copy, cx = S.cx, cy = S.cy }
     S.redoStack = {}
 end
 
-local function applySnap(s)
-    S.buf = {}
-    for i,l in ipairs(s.buf) do S.buf[i]=l end
-    S.cx, S.cy = s.cx, s.cy
-    S.modified  = true
+-- Applies a step and returns its inverse (same cursor: Vim keeps one per change). The cursor
+-- goes where Vim puts it (u_undoredo): back to where the change started when that is in the
+-- changed lines, else to the first changed line at the wanted column.
+local function applyStep(e)
+    local buf, out, removed = S.buf, {}, {}
+    for i = 1, e.first - 1 do out[i] = buf[i] end
+    for i = e.first, e.first + e.count - 1 do removed[#removed+1] = buf[i] end
+    for _, l in ipairs(e.old) do out[#out+1] = l end
+    for i = e.first + e.count, #buf do out[#out+1] = buf[i] end
+    if #out == 0 then out[1] = "" end
+    S.buf = out
+
+    local top = e.first - 1
+    local cy = top + 1
+    if e.cy >= top and e.cy <= top + #e.old + 1 then cy = e.cy end
+    if e.cy + 1 == cy and cy > 1 then cy = cy - 1 end
+    if cy > #out then
+        S.cy, S.cx = #out, 1
+    elseif cy == e.cy then
+        S.cy, S.cx = cy, e.cx
+    else
+        S.cy = cy
+        S.cx = math.max(1, math.min(S.want or S.cx, #out[cy]))
+    end
+    S.modified = true
+    if #e.old == e.count then
+        for row = e.first, e.first + e.count - 1 do syn.markBufDirty(row, false) end
+    else
+        syn.markBufDirty(e.first)
+    end
+    return { first = e.first, old = removed, count = #e.old, cx = e.cx, cy = e.cy }
 end
 
 function M.undo()
+    finishStep()
     if #S.undoStack == 0 then S.message="Already at oldest change"; return end
-    local cur = { buf={}, cx=S.cx, cy=S.cy }
-    for i,l in ipairs(S.buf) do cur.buf[i]=l end
-    table.insert(S.redoStack, cur)
-    applySnap(table.remove(S.undoStack))
+    table.insert(S.redoStack, applyStep(table.remove(S.undoStack)))
     S.message = "Undo"
 end
 
 function M.redo()
+    finishStep()
     if #S.redoStack == 0 then S.message="Already at newest change"; return end
-    local cur = { buf={}, cx=S.cx, cy=S.cy }
-    for i,l in ipairs(S.buf) do cur.buf[i]=l end
-    table.insert(S.undoStack, cur)
-    applySnap(table.remove(S.redoStack))
+    table.insert(S.undoStack, applyStep(table.remove(S.redoStack)))
     S.message = "Redo"
 end
 

@@ -135,6 +135,14 @@ local function nextEvent(timeout)
     if not ev then
         M.finalScreen = M.colorScreen() -- the editor clears the screen when it exits
         M.finalState = package.loaded["vim.state"]
+        -- The same state drawn from scratch: an incremental redraw must give the same screen.
+        -- Not counted: the bench measures the editor's own frames.
+        local calls, cost = M.calls, M.cost
+        M.calls = {}
+        M.finalState.prevScrollY = -1
+        package.loaded["vim.render"].render()
+        M.fullScreen = M.colorScreen()
+        M.calls, M.cost = calls, cost
         M.finalState.running = false
         return nil
     end

@@ -22,6 +22,7 @@ function S.reset()
 
     S.undoStack = {}
     S.redoStack = {}
+    S.undoBase  = nil   -- buffer before the change being made (see edit.snapshot)
     S.batchUndo = false -- see edit.snapshot
     S.uLine     = nil   -- for U: { row, text } the last changed line had before its changes
 

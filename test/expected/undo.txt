@@ -64,3 +64,16 @@ mode: n
 cursor: 1 1
 mode: n
 |abcd
+
+== an insert that changes nothing is no undo step
+cursor: 1 1
+mode: n
+|one
+|two
+
+== undo and redo a change in the middle
+cursor: 2 1
+mode: n
+|one
+|three
+|four
