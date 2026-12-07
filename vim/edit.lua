@@ -10,6 +10,15 @@ local M   = {}
 -- turns it into a diff against the buffer then (the lines between the common start and end),
 -- so the stack holds only the changed lines.
 
+-- Lines first..first+old-1 became new lines: marks under them move with their lines, and a
+-- mark on a line that went away is gone (Vim's mark_adjust).
+local function adjustMarks(first, old, new)
+    for name, m in pairs(S.marks) do
+        if m[1] >= first + old then m[1] = m[1] + new - old
+        elseif m[1] >= first and m[1] - first >= new then S.marks[name] = nil end
+    end
+end
+
 -- Turns S.undoBase into an undo step. A change that changed nothing is no step (as in Vim).
 local function finishStep()
     local base = S.undoBase
@@ -24,8 +33,15 @@ local function finishStep()
     while sfx < n - p and a[#a-sfx] == b[#b-sfx] do sfx = sfx + 1 end
     local old = {}
     for i = p + 1, #a - sfx do old[#old+1] = a[i] end
+    adjustMarks(p + 1, #old, #b - sfx - p)
     table.insert(S.undoStack, { first = p + 1, old = old, count = #b - sfx - p, cx = base.cx, cy = base.cy })
     if #S.undoStack > S.MAX_UNDO then table.remove(S.undoStack, 1) end
+end
+
+-- Marks move when the change in progress becomes an undo step: call this before a mark is
+-- read or set. Not inside :g or :normal, whose commands share one step.
+function M.syncMarks()
+    if not S.batchUndo then finishStep() end
 end
 
 -- Saves the buffer for undo. While S.batchUndo is set (:g, :normal over a range) the
@@ -52,6 +68,7 @@ local function applyStep(e)
     for i = e.first + e.count, #buf do out[#out+1] = buf[i] end
     if #out == 0 then out[1] = "" end
     S.buf = out
+    adjustMarks(e.first, e.count, #e.old)
 
     local top = e.first - 1
     local cy = top + 1

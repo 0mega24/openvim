@@ -1,0 +1,40 @@
+== a mark moves down when a line is added above
+cursor: 3 1
+mode: n
+|new
+|one
+|two
+|three
+
+== a mark moves up when a line above is deleted
+cursor: 2 1
+mode: n
+|two
+|three
+
+== a mark on a deleted line is gone
+cursor: 1 1
+mode: n
+|one
+|three
+
+== a range from a mark after a line is added
+cursor: 3 1
+mode: n
+|x
+|one
+|two
+
+== undo moves the mark back
+cursor: 3 1
+mode: n
+|one
+|two
+|three
+
+== a mark set after a change does not move again
+cursor: 2 1
+mode: n
+|two
+|three
+|four

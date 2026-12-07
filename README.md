@@ -289,6 +289,5 @@ openvim follows Vim (checked against Neovim by its test suite), but it is not a 
 - Patterns are Lua patterns, not Vim regular expressions
 - No split windows, tabs or buffers list
 - No system clipboard
-- Marks do not move when lines are added or deleted above them
 - `.` does not repeat visual-mode changes or `d/pattern`
 - No tag objects (`it`, `at`)

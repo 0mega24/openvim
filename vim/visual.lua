@@ -219,6 +219,7 @@ function M.key(tok)
     elseif k == ":" then
         local r1, _, r2 = M.range()
         leave()
+        edit.syncMarks()
         S.marks["<"], S.marks[">"] = { r1, 1 }, { r2, 1 }
         S.mode = "command"
         S.cmdline = "'<,'>"

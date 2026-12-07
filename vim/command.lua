@@ -18,6 +18,7 @@ local function readAddress(s, i)
         local digits = s:match("^%d+", i)
         row, i = tonumber(digits), i + #digits
     elseif c == "'" then
+        require("vim.edit").syncMarks()
         local mark = S.marks[s:sub(i + 1, i + 1)]
         if not mark then error("E20: Mark not set", 0) end
         row, i = mark[1], i + 2

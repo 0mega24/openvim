@@ -255,12 +255,14 @@ MOTIONS["*"] = function() return search(motion.searchWord(true)) end
 MOTIONS["#"] = function() return search(motion.searchWord(false)) end
 
 MOTIONS["`"] = function(_, _, name)
+    edit.syncMarks()
     local m = S.marks[name]
     if not m or m[1] > #S.buf then return nil end
     S.cy, S.cx = m[1], m[2]
     return "excl"
 end
 MOTIONS["'"] = function(_, _, name)
+    edit.syncMarks()
     local m = S.marks[name]
     if not m then return nil end
     return lineMotion(m[1])
@@ -733,6 +735,7 @@ CMDS["<C-l>"] = function() S.prevScrollY = -1 end -- the next frame is drawn fro
 
 CMDS.m = function(_, _, name)
     if not name:match("^%a$") then return false end
+    edit.syncMarks()
     S.marks[name] = { S.cy, S.cx }
 end
 

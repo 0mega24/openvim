@@ -34,6 +34,12 @@ map: insert key waits, then times out to its own mapping
 map: insert prefix of a longer mapping times out unmapped
 map: normal mapping that starts a longer one runs after the timeout
 map: longest mapping runs, the rest is read again
+marks: a mark moves down when a line is added above
+marks: a mark moves up when a line above is deleted
+marks: a mark on a deleted line is gone
+marks: a range from a mark after a line is added
+marks: undo moves the mark back
+marks: a mark set after a change does not move again
 motion: l moves right
 motion: h stops at column 1
 motion: w next word
