@@ -309,6 +309,12 @@ function M.execCommand(cmd)
         cfg.cfg.relativeNums=true;  S.message="relative numbers on"
     elseif cmd == "set nornu" or cmd == "set norelativenumber" then
         cfg.cfg.relativeNums=false; S.message="relative numbers off"
+    elseif cmd == "noh" or cmd == "nohlsearch" then
+        S.hlHidden = true
+    elseif cmd == "set hls" or cmd == "set hlsearch" then
+        cfg.cfg.hlSearch = true; S.hlHidden = false
+    elseif cmd == "set nohls" or cmd == "set nohlsearch" then
+        cfg.cfg.hlSearch = false
     elseif cmd == "set cul" or cmd == "set cursorline" then
         cfg.cfg.cursorLine=true;  S.message="cursorline on"
     elseif cmd == "set nocul" or cmd == "set nocursorline" then

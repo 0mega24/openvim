@@ -77,6 +77,7 @@ function S.reset()
     S.lastSearch    = nil
     S.lastSearchDir = "/" -- '/' forward, '?' backward
     S.searchDir     = "/" -- direction being typed now
+    S.hlHidden      = false -- :noh hid the match highlight (until the next search)
     S.searchOp      = nil -- operator waiting for a / or ? motion (d/foo<CR>)
 
     -- render bookkeeping
@@ -86,6 +87,7 @@ function S.reset()
     S.prevNw      = -1
     S.prevBufLen  = 0
     S.prevSyn     = nil
+    S.prevHl      = false -- pattern highlighted in the last frame
     S.rowText     = {}    -- line each screen row shows (false: past the end), for render
     S.rowMl       = {}    -- syntax state it was drawn with (false: none)
     S.prevStatus  = nil   -- status line as drawn (mode, file, message), nil: draw it all

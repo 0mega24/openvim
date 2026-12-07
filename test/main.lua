@@ -139,6 +139,7 @@ local SCREENS = {
     { "hscroll", "3GA" .. ("x"):rep(100) .. "<Esc>" },
     { "hscroll-back", "3GA" .. ("x"):rep(100) .. "<Esc>0" },
     { "search", "/foo<CR>" },
+    { "search-noh", "/foo<CR>:noh<CR>" },
     { "substitute", ":%s/end/END/g<CR>" },
     { "delete-undo", "5Gdddddu" },
     { "undo-at-end", "Gkdddduu" },

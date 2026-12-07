@@ -5,7 +5,7 @@
 |   1   if stack.size < count then return nil, "not enough" end                  
  1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
 |   4   return stack.size - count -- foo                                         
- 1:ffffff/1a1a2e 8:569cd6/1a1a2e 15:d4d4d4/1a1a2e 34:6a9955/1a1a2e 37:0/7777bb 38:6a9955/1a1a2e
+ 1:ffffff/1a1a2e 8:569cd6/1a1a2e 15:d4d4d4/1a1a2e 34:6a9955/1a1a2e 37:0/7777bb 38:0/ccaa00 40:0/1a1a2e
 |   1 end                                                                        
  1:4a4a6a/0 6:569cd6/0
 |   2                                                                            
@@ -19,7 +19,7 @@
 |   6   if stack.size < count then return nil, "not enough" end                  
  1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
 |   7   return stack.size - count -- foo                                         
- 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0
+ 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0 37:0/ccaa00 40:0/0
 |   8 end                                                                        
  1:4a4a6a/0 6:569cd6/0
 |   9                                                                            
@@ -33,7 +33,7 @@
 |  13   if stack.size < count then return nil, "not enough" end                  
  1:4a4a6a/0 8:569cd6/0 11:d4d4d4/0 30:569cd6/0 45:d4d4d4/0 47:ce9178/0 60:569cd6/0
 |  14   return stack.size - count -- foo                                         
- 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0
+ 1:4a4a6a/0 8:569cd6/0 15:d4d4d4/0 34:6a9955/0 37:0/ccaa00 40:0/0
 |  15 end                                                                        
  1:4a4a6a/0 6:569cd6/0
 |  16                                                                            

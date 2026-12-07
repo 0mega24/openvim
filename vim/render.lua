@@ -1,6 +1,7 @@
 local S   = require("vim.state")
 local syn = require("vim.syntax")
 local cfg = require("vim.config")
+local motion = require("vim.motion")
 
 local gpu  = require("component").gpu
 local term = require("term")
@@ -120,7 +121,7 @@ end
 
 -- Draws screen rows (a list) for buffer columns fromCol..toCol. wide: the rows span the whole
 -- text area, so a row past the end of the buffer draws its "~" from column 1.
-local function drawRows(rows, nw, fromCol, toCol, synType, wide)
+local function drawRows(rows, nw, fromCol, toCol, synType, wide, hl)
     if #rows == 0 then return end
     local width  = toCol - fromCol + 1
     local scrX   = nw + fromCol - S.scrollX
@@ -129,6 +130,7 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide)
     if not (cc and cc > 0 and cc >= fromCol and cc <= toCol) then cc = nil end
     local visual = S.mode == "visual" and require("vim.visual")
     local base, tokens, column, top = newLayer(), newLayer(), newLayer(), newLayer()
+    local found = newLayer()
 
     for _, row in ipairs(rows) do
         local bufRow = row + S.scrollY
@@ -143,6 +145,12 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide)
             addCell(base, baseFg, lineBg, scrX, row, raw..string.rep(" ", width-#raw))
             if synType == "lua" then
                 addTokens(tokens, row, line, syn.segments(bufRow), fromCol, toCol, nw, lineBg)
+            end
+            if hl then
+                motion.eachMatch(line, hl, function(s, e)
+                    s, e = math.max(s, fromCol), math.min(e, toCol)
+                    if s <= e then addCell(found, 0x000000, 0xccaa00, nw+s-S.scrollX, row, line:sub(s, e)) end
+                end)
             end
             if cc then
                 local cch = cc <= #line and line:sub(cc,cc) or " "
@@ -168,6 +176,7 @@ local function drawRows(rows, nw, fromCol, toCol, synType, wide)
     end
     drawLayer(base)
     drawLayer(tokens)
+    drawLayer(found)
     drawLayer(column)
     drawLayer(top)
 end
@@ -261,7 +270,10 @@ function M.render()
     if S.bufDirty then syn.buildMlCache(synType) end
     local cdTo = S.dirtyTo  -- last buf line re-tokenised (set by buildMlCache)
 
-    local full = nw ~= S.prevNw or first or modeChanged
+    -- The pattern whose matches are highlighted; a change redraws every row.
+    local hl = cfg.cfg.hlSearch and not S.hlHidden and S.lastSearch or false
+    if hl == "" then hl = false end
+    local full = nw ~= S.prevNw or first or modeChanged or hl ~= S.prevHl
                  or math.abs(delta) >= S.textH
                  or (xChanged and delta ~= 0)
                  or math.abs(S.scrollX - S.prevScrollX) >= tw
@@ -302,7 +314,7 @@ function M.render()
             if row+S.scrollY <= #S.buf then drawLineNum(row, row+S.scrollY, nw) end
             rows[row] = row
         end
-        drawRows(rows, nw, S.scrollX+1, S.scrollX+tw, synType, true)
+        drawRows(rows, nw, S.scrollX+1, S.scrollX+tw, synType, true, hl)
 
     elseif delta ~= 0 then
         local abs  = math.abs(delta)
@@ -332,7 +344,7 @@ function M.render()
             drawLineNum(S.cy-S.scrollY, S.cy, nw)
         end
 
-        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true, hl)
 
     elseif xChanged then
         local deltaX = S.scrollX - S.prevScrollX
@@ -361,8 +373,8 @@ function M.render()
         for row = 1, S.textH do
             if not dirty[row] then strip[#strip+1] = row end
         end
-        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
-        drawRows(strip, nw, stripFrom, stripTo, synType, false)
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true, hl)
+        drawRows(strip, nw, stripFrom, stripTo, synType, false, hl)
 
     else
         local dirty = {}
@@ -379,7 +391,7 @@ function M.render()
             drawLineNum(S.cy-S.scrollY, S.cy, nw)
         end
 
-        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true)
+        drawRows(rowList(dirty), nw, S.scrollX+1, S.scrollX+tw, synType, true, hl)
     end
 
     -- Rows that were past the end of the buffer ("~" over the gutter) and hold lines now.
@@ -413,6 +425,7 @@ function M.render()
     S.prevMode    = S.mode
     S.prevBufLen  = #S.buf
     S.prevSyn     = synType
+    S.prevHl      = hl
     recordRows()
     S.bufDirty    = false
     S.dirtyTo     = 0

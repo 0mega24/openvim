@@ -9,6 +9,7 @@ M.cfg = {
     tabWidth     = 2,
     scrollOff    = 5,
     timeoutLen   = 1000,  -- ms a key that may start a longer mapping waits for the next
+    hlSearch     = true,  -- highlight every match of the last search (Neovim's default)
     syntax       = nil,   -- nil = auto-detect, "lua", or "text"
 }
 

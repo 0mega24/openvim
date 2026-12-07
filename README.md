@@ -126,7 +126,9 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `/` `?` | Search forward / backward |
 | `n` `N` | Next match in the same / opposite direction |
 | `*` `#` | Whole word under cursor, forward / backward |
+| `:noh` | Hide the match highlight until the next search |
 
+Every match of the last search is highlighted (`:set nohls` turns this off).
 Patterns are Lua patterns (e.g. `/func` finds "func", `/[%d]+` finds numbers).
 
 ---
@@ -210,6 +212,7 @@ Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 | `:set rnu` | Use relative line numbers |
 | `:set nornu` | Use absolute line numbers |
 | `:set cursorline` / `:set cul` | Highlight current line |
+| `:set hlsearch` / `:set hls` | Highlight the matches of the last search (on; `nohls` off) |
 | `:set nocursorline` / `:set nocul` | Remove current-line highlight |
 | `:set syntax=lua` | Force Lua syntax highlighting |
 | `:set syntax=text` | Disable syntax highlighting |

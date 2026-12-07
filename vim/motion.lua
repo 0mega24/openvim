@@ -166,8 +166,22 @@ end
 
 -- Find pattern in given direction from (r,c), wrapping around.
 -- Returns (row, col) on match or nil.
+-- A pattern with no Lua magic character is found as plain text.
+local function isPlain(pat) return not pat:match("[%(%)%.%%%+%-%*%?%[%^%$]") end
+
+-- Calls fn(s, e) for each match of pat in line (not the empty ones), as search finds them.
+function M.eachMatch(line, pat, fn)
+    local plain, from = isPlain(pat), 1
+    while from <= #line do
+        local ok, s, e = pcall(string.find, line, pat, from, plain)
+        if not ok or not s then return end
+        if e >= s then fn(s, e) end
+        from = math.max(e, s) + 1
+    end
+end
+
 local function searchFrom(pat, r, c, dir)
-    local plain = not pat:match("[%(%)%.%%%+%-%*%?%[%^%$]")
+    local plain = isPlain(pat)
     local function tryFind(line, from)
         local ok, s = pcall(string.find, line, pat, from, plain)
         return ok and s or nil
@@ -212,6 +226,7 @@ end
 function M.searchNext(dir)
     if not S.lastSearch then S.message="No previous search"; return false end
     dir = dir or S.lastSearchDir
+    S.hlHidden = false -- :noh lasts until the next search
     local r, c = searchFrom(S.lastSearch, S.cy, S.cx, dir)
     if r then
         S.cy=r; S.cx=c
