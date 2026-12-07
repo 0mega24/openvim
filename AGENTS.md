@@ -25,7 +25,9 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs, and `neovim`, the ora
   `openvim.lua` unchanged. GPU cost uses tier 3 call costs; see spec/decisions/0001-score.md.
 - Check on a real OC machine through the `ocelot` MCP (Ocelot Desktop fork). The repo is the only
   source: `make oc-install DRIVE=<drive folder>` copies it onto the OC drive in install.lua's layout.
-  Dev workspace: ~/projects/minecraft/ocelot/openvim-dev (drive 7b6c00ce-...); open it with
+  Dev workspace: ~/projects/minecraft/ocelot/openvim-dev (tier 3, 160x50, drive 7b6c00ce-...).
+  Low-end workspace: ~/projects/minecraft/ocelot/openvim-t2 (tier 2 GPU and screen 80x25, 384 KB,
+  drive 77344d34-...). Open one with `ocelot_app` `open`, or
   `ocelot-desktop -w <folder>`. Drive it from the host with `ocelot_app`: `type` (keys, e.g.
   `openvim /home/t.lua\n`), `screen` (`colors: true` for colours), `machine` (memory, crash
   message). These do not use the machine's CPU, memory or GPU. `oc_eval` needs `bridge` typed in
