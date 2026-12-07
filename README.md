@@ -285,5 +285,5 @@ openvim follows Vim (checked against Neovim by its test suite), but it is not a 
 - No split windows, tabs or buffers list
 - No numbered registers (`"0`-`"9`) and no system clipboard
 - Marks do not move when lines are added or deleted above them
-- `.` does not repeat visual-mode changes or `d/pattern`; there is no `U` (undo line)
+- `.` does not repeat visual-mode changes or `d/pattern`
 - No tag objects (`it`, `at`); in block visual mode `c` inserts on the first line only (no `I`/`A` on every line)
