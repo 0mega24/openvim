@@ -26,7 +26,10 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs, and `neovim`, the ora
 - Check on a real OC machine through the `ocelot` MCP (Ocelot Desktop fork). The repo is the only
   source: `make oc-install DRIVE=<drive folder>` copies it onto the OC drive in install.lua's layout.
   Dev workspace: ~/projects/minecraft/ocelot/openvim-dev (drive 7b6c00ce-...); open it with
-  `ocelot-desktop -w <folder>`. Then drive `openvim` with `oc_eval` (`keys()`, `screen()`).
+  `ocelot-desktop -w <folder>`. Drive it from the host with `ocelot_app`: `type` (keys, e.g.
+  `openvim /home/t.lua\n`), `screen` (`colors: true` for colours), `machine` (memory, crash
+  message). These do not use the machine's CPU, memory or GPU. `oc_eval` needs `bridge` typed in
+  the OC shell first; use it only to run Lua inside OpenOS.
 
 ## Folder map
 - `openvim.lua` - entry point and main loop (installed to /usr/bin/openvim).
