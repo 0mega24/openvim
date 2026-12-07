@@ -1,6 +1,6 @@
 # openvim
 
-A Vim-like text editor for [OpenComputers](https://github.com/MightyPirates/OpenComputers), written in Lua 5.2.
+A Vim-like text editor for [OpenComputers](https://github.com/MightyPirates/OpenComputers), written in Lua (OpenOS, Lua 5.2 or 5.3).
 
 ## Install
 
@@ -33,151 +33,113 @@ openvim is modal, like Vim. The current mode is shown in the status bar at the b
 
 | Mode | How to enter |
 |------|-------------|
-| **Normal** | Default mode. `Ctrl+[` or `Esc` from any other mode |
-| **Insert** | `i`, `a`, `o`, etc. from Normal |
-| **Visual** | `v` from Normal |
-| **Command** | `:` from Normal |
-| **Search** | `/` or `?` from Normal |
+| **Normal** | Default mode. `Ctrl+[` from any other mode (Minecraft keeps the real `Esc` key) |
+| **Insert** | `i`, `a`, `I`, `A`, `o`, `O`, `gI`, `s`, `S`, `C`, `c{motion}` |
+| **Replace** | `R`: typed characters overwrite the text |
+| **Visual** | `v` (characters), `V` (lines), `Ctrl+v` (block); `gv` selects the last selection again |
+| **Command** | `:` |
+| **Search** | `/` or `?` |
+
+Commands take a count (`3w`, `2dd`, `d3w`, `3iab<Ctrl+[>`, `5.`) and a register (`"ayy`, `"ap`).
 
 ---
 
 ## Normal Mode
 
-### Navigation
+### Motions
 
 | Key | Action |
 |-----|--------|
-| `h` / `←` | Move left |
-| `l` / `→` | Move right |
-| `j` / `↓` | Move down |
-| `k` / `↑` | Move up |
-| `w` | Next word start |
-| `W` | Next WORD start (whitespace-delimited) |
-| `b` | Previous word start |
-| `B` | Previous WORD start |
-| `e` | Next word end |
-| `E` | Next WORD end |
-| `0` | Start of line |
-| `^` | First non-blank character of line |
-| `$` | End of line |
-| `gg` | Go to first line |
-| `G` | Go to last line |
-| `{n}G` | Go to line n (e.g. `10G`) |
-| `{n}gg` | Go to line n (e.g. `5gg`) |
-| `f{c}` | Find character `c` forward on line |
-| `F{c}` | Find character `c` backward on line |
-| `t{c}` | Move to just before `c` forward |
-| `T{c}` | Move to just after `c` backward |
-| `;` | Repeat last `f`/`t`/`F`/`T` |
-| `,` | Repeat last `f`/`t`/`F`/`T` in reverse |
-| `%` | Jump to matching bracket (`(` `)` `[` `]` `{` `}`) |
-| `Ctrl+f` / `PageDown` | Page down |
-| `Ctrl+b` / `PageUp` | Page up |
-| `Ctrl+d` | Half page down |
-| `Ctrl+u` | Half page up |
+| `h` `j` `k` `l`, arrow keys | Left, down, up, right (`j`/`k` keep the column) |
+| `w` `W` / `b` `B` | Next / previous word (`W`, `B`: whitespace-delimited WORD) |
+| `e` `E` / `ge` `gE` | End of next / previous word |
+| `0` `Home`, `^`, `$` `End` | Start of line, first non-blank, end of line |
+| `+` `Enter` / `-` / `_` | First non-blank of next / previous / current line |
+| `gg` `G`, `{n}G`, `{n}gg` | First line, last line, line n |
+| `H` `M` `L` | Top, middle, bottom line of the screen |
+| `{` `}` | Previous / next blank line (paragraph) |
+| `f{c}` `F{c}` `t{c}` `T{c}` | To / till character `c` on the line; `;` `,` repeat |
+| `%` | Matching bracket (`(` `)` `[` `]` `{` `}`) |
+| `n` `N` `*` `#` | Next / previous match, word under cursor forward / backward |
+| `` `{a-z} `` `'{a-z}` | Jump to mark (exact position / its line) |
+| `Ctrl+f` `Ctrl+b`, `PageDown` `PageUp` | Page down / up |
+| `Ctrl+d` `Ctrl+u` | Half page down / up |
+| `zz` `zt` `zb` | Scroll so the line is in the centre / at the top / at the bottom |
 
-All motion keys accept a count prefix: `5j` moves down 5 lines, `3w` jumps 3 words forward.
+### Operators
 
-### Scrolling the View
+An operator works on the text of any motion or text object: `d3w`, `ci(`, `y}`, `gUiw`, `>ip`, `d/end<Enter>`.
+Doubled, it works on lines: `dd`, `3yy`, `cc`, `>>`, `g~~`.
 
-| Key | Action |
-|-----|--------|
-| `zz` | Centre the current line on screen |
-| `zt` | Scroll so current line is at the top |
-| `zb` | Scroll so current line is at the bottom |
+| Operator | Action |
+|----------|--------|
+| `d` | Delete |
+| `c` | Change (delete, then insert) |
+| `y` | Yank (copy) |
+| `>` `<` | Indent / dedent lines |
+| `g~` `gu` `gU` | Toggle case / lowercase / uppercase |
 
-### Entering Insert Mode
+Text objects (after an operator or in visual mode; `i` is inside, `a` includes the delimiters or blanks):
 
-| Key | Action |
-|-----|--------|
-| `i` | Insert before cursor |
-| `a` | Insert after cursor |
-| `I` | Insert at start of line |
-| `A` | Insert at end of line |
-| `gI` | Insert at column 1 (before any indent) |
-| `o` | Open new line below and insert |
-| `O` | Open new line above and insert |
-| `s` | Delete character under cursor and insert |
-| `S` | Clear current line and insert |
-| `C` | Delete from cursor to end of line and insert |
-| `c{motion}` | Delete over motion and insert (see Operators) |
+| Object | Selects |
+|--------|---------|
+| `iw` `aw`, `iW` `aW` | word, WORD |
+| `i"` `a"`, `i'` `a'`, `` i` `` `` a` `` | quoted string on the line |
+| `i(` `a(` (`ib` `ab`), `i{` `a{` (`iB` `aB`), `i[` `a[`, `i<` `a<` | bracket block (nested blocks count) |
+| `ip` `ap` | paragraph (lines) |
 
 ### Editing
 
 | Key | Action |
 |-----|--------|
-| `x` | Delete character under cursor |
-| `X` | Delete character before cursor |
-| `r{c}` | Replace character under cursor with `c` |
+| `x` `X` | Delete character under / before cursor |
+| `D` `C` `Y` `S` `s` | `d$`, `c$`, `yy`, `cc`, `cl` |
+| `r{c}` | Replace character(s) under cursor with `c` (`3rx` replaces three) |
 | `~` | Toggle case of character(s) under cursor |
-| `d{motion}` | Delete over motion (see Operators) |
-| `dd` | Delete current line |
-| `D` | Delete from cursor to end of line |
-| `y{motion}` | Yank (copy) over motion |
-| `yy` | Yank current line |
-| `p` | Paste after cursor / below current line |
-| `P` | Paste before cursor / above current line |
-| `J` | Join current line with the line below |
-| `>` | Indent current line |
-| `<` | Dedent current line |
-| `u` | Undo |
-| `Ctrl+r` | Redo |
+| `J` / `gJ` | Join lines with one space / as they are |
+| `p` `P` | Put after / before the cursor (below / above for lines) |
+| `Ctrl+a` `Ctrl+x` | Add / subtract the count to the number at or after the cursor |
+| `.` | Repeat the last change (a count replaces its count) |
+| `u` / `Ctrl+r` | Undo / redo |
+| `ZZ` / `ZQ` | Save and quit / quit without saving |
 
-### Operators (`d`, `y`, `c`)
+### Registers, marks and macros
 
-Operators combine with a motion to define a region:
-
-| Example | Action |
-|---------|--------|
-| `dw` | Delete to next word |
-| `dW` | Delete to next WORD |
-| `db` | Delete back one word |
-| `d$` | Delete to end of line |
-| `d0` | Delete to start of line |
-| `d^` | Delete to first non-blank |
-| `df{c}` | Delete up to and including `c` |
-| `dt{c}` | Delete up to (not including) `c` |
-| `dd` | Delete entire line |
-| `cw` | Change word (delete + insert) |
-| `cc` | Change entire line |
-| `c$` | Change to end of line |
-| `yw` | Yank word |
-| `y$` | Yank to end of line |
-
-All of the above also accept a count: `3dd` deletes 3 lines, `2dw` deletes 2 words.
+| Key | Action |
+|-----|--------|
+| `"{a-z}` before a yank, delete or put | Use register a-z (`"ayy`, `"ap`) |
+| `"{A-Z}` | Append to register a-z |
+| `"_` | Black hole: delete without changing any register |
+| `m{a-z}` | Set a mark |
+| `q{a-z}` ... `q` | Record a macro into a register |
+| `@{a-z}`, `@@` | Play a macro (with a count: `3@a`), play the last one again |
 
 ### Search
 
 | Key | Action |
 |-----|--------|
-| `/` | Start forward search |
-| `?` | Start backward search |
-| `n` | Next match (same direction) |
-| `N` | Next match (opposite direction) |
-| `*` | Search forward for word under cursor |
-| `#` | Search backward for word under cursor |
+| `/` `?` | Search forward / backward |
+| `n` `N` | Next match in the same / opposite direction |
+| `*` `#` | Whole word under cursor, forward / backward |
 
 Patterns are Lua patterns (e.g. `/func` finds "func", `/[%d]+` finds numbers).
 
-### Visual Mode
+---
+
+## Visual Mode
+
+Motions and text objects extend the selection; `o` moves to its other end. Then:
 
 | Key | Action |
 |-----|--------|
-| `v` | Enter Visual mode (line selection) |
-| Movement keys | Extend selection |
-| `d` / `x` | Delete selected lines |
-| `y` | Yank selected lines |
-| `~` | Toggle case of selection |
-| `>` | Indent selected lines |
-| `<` | Dedent selected lines |
-| `Ctrl+[` | Return to Normal mode |
-
-### Quick Quit / Save
-
-| Key | Action |
-|-----|--------|
-| `ZZ` | Save and quit |
-| `ZQ` | Quit without saving |
+| `d` `x` / `y` / `c` `s` | Delete / yank / change the selection |
+| `D` `X` / `Y` / `C` `S` `R` | The same on whole lines |
+| `~` `u` `U` | Toggle case / lowercase / uppercase |
+| `>` `<` | Indent / dedent lines (a count shifts more) |
+| `J` / `gJ` | Join the lines |
+| `r{c}` | Replace every selected character with `c` |
+| `:` | Command line for the selected lines (`:'<,'>`) |
+| `v` `V` `Ctrl+v` | Change the kind of selection (the same key leaves visual mode) |
 
 ---
 
@@ -185,22 +147,24 @@ Patterns are Lua patterns (e.g. `/func` finds "func", `/[%d]+` finds numbers).
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+[` | Return to Normal mode |
-| `Backspace` | Delete character before cursor |
-| `Delete` | Delete character under cursor |
-| `Enter` | New line (auto-indents) |
+| `Ctrl+[` | Return to Normal mode (a count repeats the text: `3ia<Ctrl+[>`) |
+| `Backspace` / `Delete` | Delete character before / under cursor |
+| `Enter` | New line (keeps the indent) |
 | `Tab` | Insert spaces (width set by `tabwidth`) |
-| `Ctrl+w` | Delete word before cursor |
-| `Ctrl+u` | Delete from cursor to start of line |
-| `←` `→` `↑` `↓` | Move cursor |
-| `Home` | Move to start of line |
-| `End` | Move to end of line |
+| `Ctrl+w` / `Ctrl+u` | Delete word before cursor / to the start of the line |
+| arrow keys, `Home`, `End` | Move cursor |
 
 ---
 
 ## Command Mode (`:`)
 
 Enter with `:` from Normal mode. Confirm with `Enter`, cancel with `Ctrl+[`.
+
+### Ranges
+
+Commands that work on lines take a range before the name: `:%d`, `:2,5y`, `:.,$s/a/b/`, `:'a,'b>`.
+An address is `.` (current line), `$` (last line), a number, or a mark `'a`, with optional `+n` / `-n`.
+`%` is the whole file. Without a range a command works on the current line (`:g` and `:sort` on the whole file).
 
 ### File Commands
 
@@ -215,24 +179,21 @@ Enter with `:` from Normal mode. Confirm with `Enter`, cancel with `Ctrl+[`.
 | `:wq` or `:x` | Save and quit |
 | `:source <file>` | Load a vimrc-style config file |
 
-### Navigation
+### Line Commands
 
 | Command | Action |
 |---------|--------|
-| `:{n}` | Go to line n |
-| `:+{n}` | Move n lines down |
-| `:-{n}` | Move n lines up |
+| `:{n}`, `:+{n}`, `:-{n}` | Go to line n, n lines down, n lines up |
+| `:d` / `:y` | Delete / yank the lines |
+| `:m {address}` / `:t {address}` | Move / copy the lines to below the address (`:m0`, `:t.`, `:m+1`) |
+| `:j` | Join the lines |
+| `:>` / `:<` | Indent / dedent the lines |
+| `:s/pat/repl/` | Replace the first match on each line (`g` flag: every match) |
+| `:g/pat/cmd` / `:v/pat/cmd` | Run `cmd` on each line that matches / does not match (`:g/TODO/d`) |
+| `:norm {keys}` | Type keys in Normal mode on each line (`:%norm A;`) |
+| `:sort`, `:sort!` | Sort the lines, reverse with `!` |
 
-### Substitution
-
-| Command | Action |
-|---------|--------|
-| `:s/pat/repl/` | Replace first match on current line |
-| `:s/pat/repl/g` | Replace all matches on current line |
-| `:%s/pat/repl/` | Replace first match on every line |
-| `:%s/pat/repl/g` | Replace all matches in the file |
-
-Patterns are Lua patterns.
+Patterns are Lua patterns. `:g` and `:norm` over many lines undo as one change.
 
 ### Settings
 
@@ -290,13 +251,11 @@ Lua syntax is detected automatically for `.lua` files and includes:
 
 ## Differences from Vim
 
-openvim is not a full Vim implementation. Notable omissions:
+openvim follows Vim (checked against Neovim by its test suite), but it is not a full Vim:
 
-- No macros (`q`)
-- No marks (`` ` `` / `'`)
-- No named registers (`"a`)
-- No `.` repeat
-- No text objects (`ci"`, `da(`, …)
-- No split windows or tabs
-- Visual mode is linewise only
-- Patterns use Lua syntax, not Vim regex
+- Patterns are Lua patterns, not Vim regular expressions
+- No split windows, tabs or buffers list
+- No numbered registers (`"0`-`"9`) and no system clipboard
+- Marks do not move when lines are added or deleted above them
+- `.` does not repeat visual-mode changes or `d/pattern`; there is no `U` (undo line)
+- No tag objects (`it`, `at`); in block visual mode `c` inserts on the first line only (no `I`/`A` on every line)

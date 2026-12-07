@@ -697,7 +697,7 @@ local function addNumber(delta)
     while line:sub(e + 1, e + 1):match("%d") do e = e + 1 end
     if s > 1 and line:sub(s - 1, s - 1) == "-" then s = s - 1 end
     edit.snapshot()
-    local text = tostring(math.tointeger(tonumber(line:sub(s, e)) + delta))
+    local text = tostring(tonumber(line:sub(s, e)) + delta)
     S.buf[S.cy] = line:sub(1, s - 1) .. text .. line:sub(e + 1)
     S.cx = s + #text - 1
     S.modified = true
