@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score clean
+.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score oc-install clean
 
 # Every build and test runs at low CPU and IO priority, so the desktop stays usable while
 # worktrees build. LOWPRIO=0 turns it off (benchmarks).
@@ -46,6 +46,12 @@ bench:
 
 score:
 	$(DEV) lua test/main.lua score
+
+# Copy this checkout onto an OC drive folder (Ocelot keeps drives as host folders), for a
+# check on a real OC machine. DRIVE is the folder named after the drive address.
+oc-install:
+	@test -n "$(DRIVE)" || { echo "usage: make oc-install DRIVE=<workspace>/<drive address>"; exit 1; }
+	$(DEV) lua test/oc_install.lua "$(DRIVE)"
 
 clean:
 	@echo "nothing to clean"

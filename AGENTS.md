@@ -23,8 +23,10 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs, and `neovim`, the ora
 - One case file: `nix develop -c lua test/main.lua test -v` prints each failure with want/got.
 - The harness (`test/fake_oc.lua`) fakes component.gpu, term, event, keyboard and unicode, and runs
   `openvim.lua` unchanged. GPU cost uses tier 3 call costs; see spec/decisions/0001-score.md.
-- Check on a real OC machine through the `ocelot` MCP (Ocelot Desktop fork): copy `openvim.lua` and
-  `vim/` onto the OC drive, then drive it with `oc_eval` (`keys()`, `screen()`).
+- Check on a real OC machine through the `ocelot` MCP (Ocelot Desktop fork). The repo is the only
+  source: `make oc-install DRIVE=<drive folder>` copies it onto the OC drive in install.lua's layout.
+  Dev workspace: ~/projects/minecraft/ocelot/openvim-dev (drive 7b6c00ce-...); open it with
+  `ocelot-desktop -w <folder>`. Then drive `openvim` with `oc_eval` (`keys()`, `screen()`).
 
 ## Folder map
 - `openvim.lua` - entry point and main loop (installed to /usr/bin/openvim).
