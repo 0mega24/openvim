@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score oc-install demos clean
+.PHONY: build test lint fmt fmt-check quick check oracle baseline screens bench score oc-install demos package clean
 
 # Every build and test runs at low CPU and IO priority, so the desktop stays usable while
 # worktrees build. LOWPRIO=0 turns it off (benchmarks).
@@ -29,9 +29,15 @@ fmt:
 fmt-check:
 	$(DEV) stylua --check $(LUA_FILES)
 
-# OC fonts and the installer break on non-ASCII bytes in source files.
+# OC fonts and the installer break on non-ASCII bytes in source files. The package lists
+# (install.lua, uninstall.lua, programs.cfg) must agree.
 quick:
 	@! grep -n -P '[^\x00-\x7F]' $(LUA_FILES) vimrc.template || { echo "non-ASCII bytes above"; exit 1; }
+	$(DEV) lua tools/package.lua --check
+
+# Write programs.cfg (the OPPM package) from install.lua's file list.
+package:
+	$(DEV) lua tools/package.lua
 
 check:
 	$(MAKE) -j --output-sync quick fmt-check lint test build
