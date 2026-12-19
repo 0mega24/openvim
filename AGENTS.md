@@ -10,16 +10,12 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs; `neovim`, the oracle;
 
 | Verb | Does |
 |---|---|
-| `make build` | nothing to build (Lua); prints why |
 | `make test` | plays every case in `test/cases/` on the host and compares with `test/expected/`; fails if a case in `test/baseline.txt` fails |
-| `make lint` | `luac -p` (Lua 5.3 syntax) and `luacheck` (`.luacheckrc`) on every Lua file |
-| `make fmt` / `make fmt-check` | StyLua (`stylua.toml`): write / check the format |
 | `make quick` | source files must be ASCII (OC fonts and the installer break on other bytes) |
 | `make check` | quick, fmt-check, lint, test, build. The merge gate (no CI). |
 | `make oracle` | regenerate `test/expected/` with real Neovim |
 | `make baseline` | write the cases that pass now to `test/baseline.txt` |
 | `make bench` / `make score` | render and CPU cost; `score` also appends a line to `docs/score.tsv` |
-| `make clean` | nothing to clean; prints why |
 
 - One case file: `nix develop -c lua test/main.lua test -v` prints each failure with want/got.
 - The harness (`test/fake_oc.lua`) fakes component.gpu, term, event, keyboard and unicode, and runs
@@ -35,17 +31,8 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs; `neovim`, the oracle;
   the OC shell first; use it only to run Lua inside OpenOS.
 
 ## Folder map
-- `openvim.lua` - entry point and main loop (installed to /usr/bin/openvim).
-- `vim/` - editor modules (installed to /usr/lib/vim/); `vim/ftplugin/` the JSON, CSV and Markdown
-  plugins; `vim/colors/` colour schemes. docs/architecture.md describes each module.
-- `install.lua`, `uninstall.lua`, `vimrc.template` - OC installer, uninstaller and sample config.
-  install.lua's file list is the one source: `programs.cfg` (OPPM) is generated from it.
-- `tools/` - `package.lua` (package lists), `demo.py` and `demo-files/` (README GIFs).
-- `test/` - host harness: `fake_oc.lua`, `keys.lua` (vim key notation), `cases.lua` (file format), `harness.lua`, `main.lua`, `oracle.lua`.
-- `test/cases/`, `test/expected/` - cases and their Neovim results (generated: edit cases, then `make oracle`).
-- `docs/` - user docs (`keys.md`, `plugins.md`), developer docs (`architecture.md`,
-  `development.md`), `media/` (demo GIFs), progress, known issues, model routing, briefs, `score.tsv`.
-- `spec/decisions/` - numbered decision records.
+- `install.lua` file list is the one source: `programs.cfg` (OPPM) is generated from it. docs/architecture.md describes each module.
+- `test/expected/` is generated (edit cases, then `make oracle`).
 
 ## Rules for this repo
 - Code must run on Lua 5.3 in OpenOS with no other libraries. Source files stay ASCII.
@@ -58,9 +45,6 @@ Dev environment: the Nix flake (`lua5_3`, the Lua OC runs; `neovim`, the oracle;
 - Decision record for: a change to the score or the oracle settings, a new user-facing config format.
 
 ## Orchestration (project part)
-- Worktree folder: `../openvim-<id>`, branch `<id>`.
 - Merge check: `make check` plus `make score` (no CI). Workers can run on the laptop: no compile step.
 - Routing overrides: docs/model-routing.md.
-
-## Session start and end
-Default. Also read the last lines of docs/score.tsv.
+- Session start: also read the last lines of docs/score.tsv.
