@@ -48,7 +48,6 @@ quits, `:q!` quits without saving. `:help` lists the keys, your mappings and the
 - [Configuration](https://docs.omega24.dev/openvim/configuration/)
 - [Limits and differences from Vim](https://docs.omega24.dev/openvim/differences/)
 - [Plugins](https://docs.omega24.dev/openvim/plugins/)
-- [How openvim works](https://docs.omega24.dev/openvim/architecture/)
 
 ## Development
 
@@ -61,7 +60,8 @@ make check    # ASCII and package lists, format, lint, tests
 make score    # GPU and CPU cost per key, appended to docs/score.tsv
 ```
 
-The `make` targets use the Nix flake of the repo. See [docs/development.md](docs/development.md).
+The `make` targets use the Nix flake of the repo. See [docs/development.md](docs/development.md),
+and [docs/architecture.md](docs/architecture.md) for how the editor works.
 
 ## Licence
 

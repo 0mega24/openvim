@@ -43,10 +43,6 @@
         {
           "page": "plugins",
           "about": "Commands and hooks in Lua"
-        },
-        {
-          "page": "architecture",
-          "about": "How the editor works"
         }
       ]
     }
