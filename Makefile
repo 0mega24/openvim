@@ -63,7 +63,7 @@ oc-install:
 	@test -n "$(DRIVE)" || { echo "usage: make oc-install DRIVE=<workspace>/<drive address>"; exit 1; }
 	$(DEV) lua test/oc_install.lua "$(DRIVE)"
 
-# Record the README demos (docs/media/*.gif) on a running Ocelot (fork with the control port);
+# Record the demos (docs/media/*.gif) on a running Ocelot (fork with the control port);
 # DRIVE as for oc-install. DEMOS=name... records only those.
 DEMOS ?=
 demos: oc-install

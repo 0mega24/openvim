@@ -1,7 +1,7 @@
 # Plugins
 
-A plugin is a Lua file that gets the plugin API as its argument (`local api = ...`). It runs
-one time:
+Add your own commands, mappings and highlighting. A plugin is a Lua file that gets the plugin
+API as its argument (`local api = ...`). It runs one time:
 
 | File | Loads |
 |---|---|
@@ -13,6 +13,18 @@ Filetype plugins load late, so a small machine holds only the code that it uses.
 fails, the status bar shows the error and openvim continues.
 [spec/decisions/0004-plugins.md](../spec/decisions/0004-plugins.md) records the design.
 [test/home/.vim/plugin/hello.lua](../test/home/.vim/plugin/hello.lua) is a complete example.
+
+A short plugin:
+
+```lua
+local api = ...
+api.command("Upper", function(args, line1, line2) -- :[range]Upper
+    local lines = api.lines(line1, line2)
+    for i, l in ipairs(lines) do lines[i] = l:upper() end
+    api.setLines(line1, line2, lines) -- one undo step
+end, "upper-case the lines")
+api.map("n", "<Space>h", function() api.message("hello") end)
+```
 
 ## Commands and mappings
 
@@ -69,7 +81,6 @@ keeps no state.
 | `api.state` | The editor state (`vim/state.lua`): `buf`, `cy`, `cx`, `mode`, ... Read it; change it only through the functions above. |
 | `api.config` | The settings that `:set` changes (`tabWidth`, `showNumbers`, ...) |
 | `api.colors` | The syntax colours: `normal`, `keyword`, `string`, `comment`, `number`, `func`, `builtin`, `ocapi`. `:colorscheme` changes them, so read them when you draw. |
-| `api.filetype` | The type of a filetype plugin, nil for other plugins |
 
 ## Example: a word count
 

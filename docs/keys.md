@@ -1,6 +1,6 @@
-# openvim reference
+# Keys and commands
 
-All keys, commands and settings. The [README](../README.md) has the short tour.
+Look up any key, ex command or setting. The [tour](tour.md) shows the file-type tools.
 
 ## Modes
 
@@ -74,6 +74,7 @@ Text objects (after an operator or in visual mode; `i` is inside, `a` includes t
 | `Ctrl+a` `Ctrl+x` | Add / subtract the count to the number at or after the cursor |
 | `.` | Repeat the last change (a count replaces its count); after a visual change, the same change on as much text from the cursor |
 | `u` / `Ctrl+r` | Undo / redo |
+| `U` | Undo the latest changes on the last changed line |
 | `Ctrl+l` | Redraw the screen |
 | Paste (Insert key or middle click in Minecraft) | The clipboard text goes in as it is: at the cursor in insert mode, after it in normal mode, into the command line |
 | `ZZ` / `ZQ` | Save and quit / quit without saving |
@@ -130,6 +131,10 @@ Motions and text objects extend the selection; `o` moves to its other end. Then:
 | `Tab` | Insert spaces (width set by `tabwidth`) |
 | `Ctrl+w` / `Ctrl+u` | Delete word before cursor / to the start of the line |
 | arrow keys, `Home`, `End` | Move cursor |
+
+## Mouse
+
+A left click moves the cursor. The scroll wheel moves it three lines.
 
 ## Command Mode (`:`)
 

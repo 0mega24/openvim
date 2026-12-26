@@ -13,7 +13,7 @@ M.cfg = {
     timeoutLen = 1000, -- ms a key that may start a longer mapping waits for the next
     hlSearch = true, -- highlight every match of the last search (Neovim's default)
     syntax = nil, -- nil = auto-detect, "lua", or "text"
-    statusLine = nil, -- nil = the built-in bar; else a format, see README (Status line)
+    statusLine = nil, -- nil = the built-in bar; else a format, see docs/keys.md (Status Bar)
 }
 
 function M.numWidth()

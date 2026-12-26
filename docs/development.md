@@ -72,7 +72,7 @@ tier 3 colour palettes, and the speed of the real GPU.
 
 ## Demos
 
-The GIFs in the README come from a real machine:
+The GIFs in the README and the tour come from a real machine:
 
 ```
 make demos DRIVE=<workspace>/<drive address>             # all demos

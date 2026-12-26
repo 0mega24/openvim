@@ -1,4 +1,4 @@
--- openvim: a vim-like text editor for OpenComputers (Lua 5.2)
+-- openvim: a vim-like text editor for OpenComputers (Lua 5.3)
 -- Entry point. Libraries live in vim/ (installed to /usr/lib/vim/ on OC).
 
 local term = require("term")
