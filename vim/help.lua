@@ -7,7 +7,7 @@ local M = {}
 
 local SYN = require("vim.syntax").SYN
 
--- Built-in keys, by section: { keys, what they do }. README.md has the full tables.
+-- Built-in keys, by section: { keys, what they do }. docs/keys.md has the full tables.
 local KEYS = {
     {
         "Move",

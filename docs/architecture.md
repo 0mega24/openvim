@@ -1,6 +1,6 @@
 # How openvim works
 
-openvim is about 5,600 lines of Lua in `openvim.lua` (the entry point) and `vim/` (modules).
+Find your way in the code before you change it. openvim is about 5,600 lines of Lua in `openvim.lua` (the entry point) and `vim/` (modules).
 Most design choices come from two limits of an OpenComputers machine:
 
 - **GPU calls cost time.** Each `set`, `fill`, `copy` and colour change uses part of a call

@@ -1,0 +1,54 @@
+{
+  "title": "openvim",
+  "description": "A Vim-like text editor for OpenComputers.",
+  "headline": "Vim, on a computer made of blocks",
+  "intro": "Motions, text objects, registers, macros and undo, in OpenOS on an OpenComputers machine.",
+  "demo": "A search, a changed word, a repeat with dot, a block insert and an undo",
+  "chapters": [
+    {
+      "title": "Start here",
+      "pages": [
+        {
+          "page": "install",
+          "about": "One line in OpenOS"
+        },
+        {
+          "page": "tour",
+          "about": "Five short recordings"
+        }
+      ]
+    },
+    {
+      "title": "Use it",
+      "pages": [
+        {
+          "page": "keys",
+          "about": "Every key and command",
+          "title": "Keys and commands"
+        },
+        {
+          "page": "configuration",
+          "about": "Your .vimrc"
+        },
+        {
+          "page": "differences",
+          "title": "Limits",
+          "about": "What differs from Vim"
+        }
+      ]
+    },
+    {
+      "title": "Extend it",
+      "pages": [
+        {
+          "page": "plugins",
+          "about": "Commands and hooks in Lua"
+        },
+        {
+          "page": "architecture",
+          "about": "How the editor works"
+        }
+      ]
+    }
+  ]
+}
